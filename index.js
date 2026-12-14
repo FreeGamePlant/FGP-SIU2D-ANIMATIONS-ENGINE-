@@ -747,6 +747,24 @@
 
   function updatePlaybackUI(elapsed) {
     $('current-time').textContent = formatTime(elapsed) + ' / ' + formatTime(state.totalDuration);
+
+    if (state.exporting) {
+      const percentage = state.totalDuration > 0
+        ? Math.max(0, Math.min(100, (elapsed / state.totalDuration) * 100))
+        : 0;
+      const roundedPercentage = Math.floor(percentage);
+      const progressBar = $('export-progress-bar');
+      const progressPercent = $('export-progress-percent');
+      const progressLabel = $('export-progress-label');
+
+      if (progressBar) progressBar.style.width = percentage + '%';
+      if (progressPercent) progressPercent.textContent = roundedPercentage + '%';
+      if (progressLabel) {
+        progressLabel.textContent = 'Renderizando ' + formatTime(elapsed) + ' / ' + formatTime(state.totalDuration);
+      }
+      const progressTrack = $('export-progress-track');
+      if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(roundedPercentage));
+    }
   }
 
   function finishPlayback() {
