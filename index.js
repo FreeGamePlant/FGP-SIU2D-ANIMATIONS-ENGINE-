@@ -889,7 +889,81 @@
     }
   }
 
-  function exportWebM() {
+  async function convertWebMBlobToMP4(webmBlob) {
+    const media = window.Mediabunny;
+    if (!media) {
+      throw new Error('O conversor MP4 não carregou. Verifique a conexão e atualize a página.');
+    }
+
+    const input = new media.Input({
+      source: new media.BlobSource(webmBlob),
+      formats: media.ALL_FORMATS
+    });
+    const target = new media.BufferTarget();
+    const output = new media.Output({
+      format: new media.Mp4OutputFormat({ fastStart: 'in-memory' }),
+      target: target
+    });
+
+    const conversion = await media.Conversion.init({
+      input: input,
+      output: output,
+      video: {
+        codec: 'avc',
+        quality: new media.Quality({ bitrate: 8000000 })
+      },
+      audio: { discard: true }
+    });
+
+    if (!conversion.isValid) {
+      throw new Error('O navegador não conseguiu preparar a conversão H.264.');
+    }
+
+    conversion.onProgress = function (progress) {
+      const percentage = Math.floor(Math.max(0, Math.min(1, progress)) * 100);
+      const progressBar = $('export-progress-bar');
+      const progressPercent = $('export-progress-percent');
+      const progressLabel = $('export-progress-label');
+      const progressTrack = $('export-progress-track');
+
+      if (progressBar) progressBar.style.width = percentage + '%';
+      if (progressPercent) progressPercent.textContent = percentage + '%';
+      if (progressLabel) progressLabel.textContent = 'Convertendo e finalizando MP4...';
+      if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(percentage));
+    };
+
+    await conversion.execute();
+
+    const bytes = target.buffer;
+    if (!bytes || !bytes.byteLength) {
+      throw new Error('O conversor não produziu dados de vídeo.');
+    }
+
+    const mp4Blob = new Blob([bytes], { type: 'video/mp4' });
+    const verificationInput = new media.Input({
+      source: new media.BlobSource(mp4Blob),
+      formats: media.ALL_FORMATS
+    });
+    const verifiedDuration = await verificationInput.computeDuration();
+
+    if (!Number.isFinite(verifiedDuration) || verifiedDuration <= 0) {
+      throw new Error('O MP4 final não apresentou uma duração válida.');
+    }
+
+    const expectedDuration = state.totalDuration;
+    const allowedDifference = Math.max(1.5, expectedDuration * 0.015);
+    if (verifiedDuration < expectedDuration - allowedDifference) {
+      throw new Error(
+        'A duração validada foi ' + verifiedDuration.toFixed(2) +
+        ' s, mas o roteiro exige aproximadamente ' + expectedDuration.toFixed(2) +
+        ' s. O arquivo foi bloqueado para evitar um vídeo cortado.'
+      );
+    }
+
+    return { blob: mp4Blob, duration: verifiedDuration };
+  }
+
+  function exportAnimation() {
     if (!state.events.length) return;
     if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
       setDiagnostics('Este navegador não oferece a captura de vídeo necessária. Tente uma versão atualizada do Chrome ou Edge.', 'error');
@@ -898,25 +972,24 @@
     if (state.exporting) return;
 
     // Se a prévia já estiver em reprodução, encerre-a antes de iniciar o recorder.
-    // Caso contrário, playFromStart() chamaria finishPlayback() após o recorder.start(),
-    // encerrando a exportação recém-iniciada.
     if (state.playing) stopPlayback();
 
-    // A exportação final deve ser MP4 (H.264), compatível com editores mobile.
-    // Não há fallback silencioso para WebM: se o navegador não suportar MP4,
-    // a engine informa o problema em vez de entregar um arquivo com extensão enganosa.
+    // A captura temporária usa WebM. O MP4 final é recriado e finalizado
+    // pelo Mediabunny, evitando depender do MP4 fragmentado do MediaRecorder.
     const supportedTypes = [
-      'video/mp4;codecs=avc1',
-      'video/mp4'
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm'
     ];
     const mimeType = supportedTypes.find(function (type) {
       return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type);
     }) || '';
 
     if (!mimeType) {
-      setDiagnostics('Este navegador não oferece gravação MP4 (H.264). Atualize o navegador ou use outro compatível; nenhum WebM será exportado.', 'error');
+      setDiagnostics('Este navegador não oferece gravação temporária WebM. Nenhum arquivo foi exportado.', 'error');
       return;
     }
+
     let stream;
     try {
       stream = canvas.captureStream(0);
@@ -927,18 +1000,25 @@
         state.captureTrack = null;
       }
       state.recorderChunks = [];
-      state.recorder = new MediaRecorder(stream, mimeType ? { mimeType: mimeType, videoBitsPerSecond: 8000000 } : { videoBitsPerSecond: 8000000 });
+      state.recorder = new MediaRecorder(stream, {
+        mimeType: mimeType,
+        videoBitsPerSecond: 8000000
+      });
     } catch (error) {
       if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
       setDiagnostics('Não foi possível iniciar a exportação: ' + error.message, 'error');
       return;
     }
 
+    let recorderFailed = false;
     state.exportCancelled = false;
     state.exporting = true;
     $('export-button').disabled = true;
     $('export-progress').hidden = false;
-    $('export-progress').querySelector('small').textContent = 'Renderizando ' + formatTime(state.totalDuration) + ' de animação...';
+    $('export-progress-label').textContent = 'Renderizando ' + formatTime(state.totalDuration) + ' de animação...';
+    $('export-progress-percent').textContent = '0%';
+    $('export-progress-bar').style.width = '0%';
+    $('export-progress-track').setAttribute('aria-valuenow', '0');
     $('play-button').disabled = true;
 
     state.recorder.ondataavailable = function (event) {
@@ -946,58 +1026,82 @@
     };
 
     state.recorder.onerror = function (event) {
+      recorderFailed = true;
       setDiagnostics('Falha durante a gravação: ' + (event.error ? event.error.message : 'erro desconhecido') + '.', 'error');
     };
 
-    state.recorder.onstop = function () {
+    state.recorder.onstop = async function () {
       if (state.exportStopTimer) clearTimeout(state.exportStopTimer);
       if (state.exportRenderTimer) clearInterval(state.exportRenderTimer);
       state.exportStopTimer = 0;
       state.exportRenderTimer = 0;
       state.captureTrack = null;
-      const finalMimeType = state.recorder && state.recorder.mimeType ? state.recorder.mimeType : mimeType;
-      const blob = new Blob(state.recorderChunks, { type: finalMimeType || mimeType });
+
+      const recordedMimeType = state.recorder && state.recorder.mimeType
+        ? state.recorder.mimeType
+        : mimeType;
+      const recordingBlob = new Blob(state.recorderChunks, {
+        type: recordedMimeType || 'video/webm'
+      });
       stream.getTracks().forEach(function (track) { track.stop(); });
-      state.exporting = false;
-      $('export-button').disabled = false;
-      $('export-progress').hidden = true;
 
       const wasCancelled = state.exportCancelled;
       state.exportCancelled = false;
-      if (wasCancelled) {
+
+      try {
+        if (wasCancelled) {
+          setDiagnostics('Exportação interrompida. Nenhum arquivo parcial foi baixado.', 'info');
+          return;
+        }
+        if (recorderFailed) {
+          throw new Error('A gravação temporária falhou antes da conversão.');
+        }
+        if (!recordingBlob.size) {
+          throw new Error('A gravação temporária ficou vazia.');
+        }
+
         state.recorderChunks = [];
-        setDiagnostics('Exportação interrompida. Nenhum arquivo parcial foi baixado.', 'info');
-        return;
-      }
+        $('export-progress-label').textContent = 'Finalizando MP4 e verificando a duração...';
+        $('export-progress-percent').textContent = '0%';
+        $('export-progress-bar').style.width = '0%';
+        $('export-progress-track').setAttribute('aria-valuenow', '0');
+        setDiagnostics('Renderização concluída. Convertendo e validando o MP4 final...', 'info');
 
-      if (!blob.size) {
-        setDiagnostics('O arquivo exportado ficou vazio. Tente reproduzir a prévia e exportar novamente.', 'error');
-        return;
-      }
+        const result = await convertWebMBlobToMP4(recordingBlob);
+        const url = URL.createObjectURL(result.blob);
+        const link = document.createElement('a');
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        link.href = url;
+        link.download = 'FGP-SIU2D-' + stamp + '.mp4';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
 
-      if (!String(finalMimeType || '').toLowerCase().includes('mp4')) {
+        setDiagnostics(
+          'MP4 concluído e validado: ' + formatTime(result.duration) + '. Pronto para importar no CapCut.',
+          'success'
+        );
+      } catch (error) {
+        setDiagnostics(
+          'A conversão/verificação do MP4 falhou: ' + error.message +
+          ' Nenhum arquivo incompleto foi baixado.',
+          'error'
+        );
+      } finally {
         state.recorderChunks = [];
-        setDiagnostics('O navegador não concluiu a gravação em MP4. Nenhum arquivo foi baixado.', 'error');
-        return;
+        state.exporting = false;
+        state.recorder = null;
+        $('export-button').disabled = false;
+        $('export-progress').hidden = true;
       }
-
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      link.href = url;
-      link.download = 'FGP-SIU2D-' + stamp + '.mp4';
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      setDiagnostics('Exportação concluída! O vídeo MP4 foi gerado sem dublagem.', 'success');
     };
 
     state.recorder.start(250);
     playFromStart(true);
 
-    // Exportação tem seu próprio relógio de renderização a 30 FPS.
-    // Cada quadro é desenhado e solicitado explicitamente ao track quando suportado.
+    // O relógio de renderização permanece igual ao fluxo anterior.
+    // Mantemos a aba visível durante a exportação para evitar throttling do navegador.
     state.exportRenderTimer = setInterval(function () {
       if (!state.playing || !state.exporting) return;
       const elapsed = (performance.now() - state.startTime) / 1000;
@@ -1008,7 +1112,7 @@
     }, 1000 / 30);
   }
 
-  function bindEvents() {
+    function bindEvents() {
     $('analyze-button').addEventListener('click', analyzeScript);
     $('load-example').addEventListener('click', function () {
       scriptInput.value = EXAMPLE_SCRIPT;
@@ -1017,7 +1121,7 @@
     });
     $('play-button').addEventListener('click', playFromStart);
     $('stop-button').addEventListener('click', stopPlayback);
-    $('export-button').addEventListener('click', exportWebM);
+    $('export-button').addEventListener('click', exportAnimation);
 
     scriptInput.addEventListener('input', function () {
       try { localStorage.setItem('fgp-siu2d-script', scriptInput.value); } catch (error) {}
