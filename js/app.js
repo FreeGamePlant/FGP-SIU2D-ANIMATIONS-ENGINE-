@@ -249,9 +249,13 @@
     return saved || { x: defaults.x, y: defaults.y, scale: defaults.scale, facing: 'right' };
   }
 
+  // Multiplicador global de escala: amplia astro e rosto juntos, preservando a calibração.
+  const GLOBAL_CHARACTER_SCALE = 3;
+
   function getCharacterSize(character) {
     const saved = state.positions[character.id] && state.positions[character.id]._baseSize;
-    return Math.max(0.4, Math.min(1.25, Number(saved) || 1));
+    const calibratedSize = Math.max(0.4, Math.min(1.25, Number(saved) || 1));
+    return calibratedSize * GLOBAL_CHARACTER_SCALE;
   }
 
   function savePositions() {
@@ -347,7 +351,7 @@
     const base = state.imageCache[character.base];
     const maxBaseSize = 850 * getCharacterSize(character);
     const baseX = (W - maxBaseSize) / 2;
-    const baseY = 425 + Math.sin(elapsed * 2.1) * 11;
+    const baseY = (H - maxBaseSize) / 2 + Math.sin(elapsed * 2.1) * 11;
     let baseRect = null;
     if (base && base.complete && base.naturalWidth) {
       baseRect = drawImageContain(ctx, base, baseX, baseY, maxBaseSize, maxBaseSize);
