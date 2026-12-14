@@ -642,6 +642,44 @@
     ctx.stroke();
   }
 
+  function drawCharacterLabel(event) {
+    if (!event) return;
+
+    const character = CHARACTERS.find(function (item) { return item.id === event.characterId; });
+    const color = character ? character.color : '#9585ff';
+    const label = event.characterName;
+    const centerX = canvas.width / 2;
+    const top = 82;
+    const height = 104;
+
+    ctx.save();
+    ctx.font = '700 52px Inter, Arial, sans-serif';
+    const textWidth = ctx.measureText(label).width;
+    const pillWidth = Math.max(250, textWidth + 150);
+    const left = (canvas.width - pillWidth) / 2;
+
+    // Fundo escuro translúcido para manter o nome legível sobre qualquer clipe.
+    ctx.fillStyle = 'rgba(7, 11, 24, 0.78)';
+    ctx.strokeStyle = 'rgba(211, 220, 255, 0.24)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(left, top, pillWidth, height, 30);
+    ctx.fill();
+    ctx.stroke();
+
+    // Indicador colorido identifica visualmente o personagem.
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(left + 55, top + height / 2, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, centerX + 22, top + height / 2 + 1);
+    ctx.restore();
+  }
+
   function drawFrame(event) {
     if (!ctx) return;
     drawBackground();
@@ -663,6 +701,9 @@
     } else {
       drawPlaceholderPlanet(event);
     }
+
+    // O nome é desenhado no Canvas, portanto aparece na prévia e no WebM exportado.
+    drawCharacterLabel(event);
   }
 
   function findEventAt(time) {
