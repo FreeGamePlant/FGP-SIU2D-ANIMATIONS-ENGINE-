@@ -306,6 +306,9 @@
     const centerY = baseY + position.y * baseHeight + (labMode ? 0 : Math.sin(time * 3.1) * 1.6);
     context.save();
     context.translate(centerX, centerY);
+    // Rotação configurável da camada facial; a imagem-base do personagem não é afetada.
+    const faceRotation = Number(character.faceRotation) || 0;
+    if (faceRotation) context.rotate(faceRotation * Math.PI / 180);
     const direction = facing === 'auto' ? (position.facing || 'right') : (facing || position.facing || 'right');
     if (direction === 'left') context.scale(-1, 1);
     context.drawImage(image, -width / 2, -height / 2, width, height);
