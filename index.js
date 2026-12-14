@@ -49,6 +49,7 @@
     currentMediaVideo: null,
     preloadPromise: null,
     mediaPreloading: false,
+    preloadGeneration: 0,
     recorder: null,
     recorderChunks: [],
     exportCancelled: false,
@@ -504,7 +505,7 @@
     setActiveEvent(state.events[0]);
     drawFrame(state.events[0]);
     state.preloadPromise = preloadMediaForEvents(state.events).then(function (summary) {
-      if (!state.events.length || state.events !== result.events) return;
+      if (!state.events.length || state.events !== result.events || summary.generation !== state.preloadGeneration) return;
       setActiveEvent(state.events[0]);
       drawFrame(state.events[0]);
       $('play-button').disabled = false;
@@ -581,6 +582,7 @@
   }
 
   async function preloadMediaForEvents(events) {
+    const generation = ++state.preloadGeneration;
     state.mediaPreloading = true;
     state.mediaCache = Object.create(null);
     const uniqueEvents = [];
@@ -608,11 +610,12 @@
     });
 
     await Promise.all(workers);
-    state.mediaPreloading = false;
-    return { ready: ready, missing: missing, total: uniqueEvents.length };
+    if (generation === state.preloadGeneration) state.mediaPreloading = false;
+    return { ready: ready, missing: missing, total: uniqueEvents.length, generation: generation };
   }
 
   function setActiveEvent(event) {
+    const previousVideo = state.currentMediaVideo;
     state.currentEvent = event;
     state.activeEventId = event ? event.id : null;
     if (!event) {
@@ -625,6 +628,10 @@
     $('current-speaker').textContent = event.characterName.toUpperCase() + ' · ' + formatLabel(event.expression).toUpperCase() + ' · ' + event.type.toUpperCase();
     const entry = state.mediaCache[mediaKey(event)];
     state.currentMediaVideo = entry && entry.ready ? entry.video : null;
+    if (previousVideo && previousVideo !== state.currentMediaVideo) previousVideo.pause();
+    if (state.currentMediaVideo && previousVideo !== state.currentMediaVideo) {
+      try { state.currentMediaVideo.currentTime = 0; } catch (error) {}
+    }
     state.mediaReady = Boolean(state.currentMediaVideo);
     state.mediaMissing = !state.mediaReady;
 
