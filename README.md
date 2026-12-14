@@ -99,7 +99,7 @@ assets/
             └── pausa.mp4
 ~~~
 
-A engine procura primeiro .mp4 e depois .webm. Use o mesmo nome de arquivo dentro de cada pasta de expressão. Os vídeos 9:16 ocupam todo o quadro vertical; outros formatos são ajustados sem distorção. A biblioteca atual contém 29 dos 32 clipes previstos: faltam `terra/normal/pausa.mp4`, `venus/normal/fala.mp4` e `venus/normal/pausa.mp4`.
+A engine procura primeiro .mp4 e depois .webm. Use o mesmo nome de arquivo dentro de cada pasta de expressão. Os vídeos 9:16 ocupam todo o quadro vertical; outros formatos são ajustados sem distorção. A biblioteca agora contém os 36 clipes previstos para 18 expressões. Cada expressão cadastrada possui `fala.mp4` e `pausa.mp4`.
 
 ### Recomendações para os clipes
 
@@ -119,10 +119,11 @@ A engine procura primeiro .mp4 e depois .webm. Use o mesmo nome de arquivo dentr
 | Marte | marte | normal |
 | Lua | lua | normal, braba |
 | Sol | sol | normal, brabo |
-| Vênus | venus | normal |
+| Vênus | venus | normal, irritada |
 | Mercúrio | mercurio | normal, interessado, oculos-escuros |
 | Urano | urano | normal |
 | Plutão | plutao | normal, contente |
+| Ceres | ceres | normal |
 
 ## Limitações conhecidas da versão 1.0.0
 
@@ -130,7 +131,7 @@ A engine procura primeiro .mp4 e depois .webm. Use o mesmo nome de arquivo dentr
 - O posicionamento dos personagens ainda é central e fixo.
 - A duração automática é uma estimativa; não substitui o ajuste baseado na dublagem.
 - A exportação utiliza MediaRecorder e gera WebM. MP4 poderá ser adicionado em uma etapa futura.
-- A biblioteca inicial de MP4 foi organizada nas pastas de personagem/expressão. Ainda faltam `terra/normal/pausa.mp4` e os dois clipes de `venus/normal`.
+- A biblioteca de vídeos foi organizada nas pastas de personagem/expressão; as 18 expressões cadastradas possuem os pares `fala.mp4` e `pausa.mp4`.
 
 
 ## Fluxo de atualização da biblioteca

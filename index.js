@@ -11,10 +11,11 @@
     { id: 'marte', token: 'MARTE', name: 'Marte', color: '#c95d4a', expressions: ['normal'] },
     { id: 'lua', token: 'LUA', name: 'Lua', color: '#d4d8e3', expressions: ['normal', 'braba'] },
     { id: 'sol', token: 'SOL', name: 'Sol', color: '#f1b94d', expressions: ['normal', 'brabo'] },
-    { id: 'venus', token: 'VENUS', name: 'Vênus', color: '#d58c55', expressions: ['normal'] },
+    { id: 'venus', token: 'VENUS', name: 'Vênus', color: '#d58c55', expressions: ['normal', 'irritada'] },
     { id: 'mercurio', token: 'MERCURIO', name: 'Mercúrio', color: '#a9a29a', expressions: ['normal', 'interessado', 'oculos-escuros'] },
     { id: 'urano', token: 'URANO', name: 'Urano', color: '#70c8d7', expressions: ['normal'] },
-    { id: 'plutao', token: 'PLUTAO', name: 'Plutão', color: '#9a7cbd', expressions: ['normal', 'contente'] }
+    { id: 'plutao', token: 'PLUTAO', name: 'Plutão', color: '#9a7cbd', expressions: ['normal', 'contente'] },
+    { id: 'ceres', token: 'CERES', name: 'Ceres', color: '#a9a9a9', expressions: ['normal'] }
   ];
 
   const EXAMPLE_SCRIPT = [
