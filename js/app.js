@@ -254,20 +254,35 @@
   }
 
   function drawBackground(context, width, height) {
-    context.fillStyle = '#03060d';
+    // Espaço preto absoluto: estrelas discretas somente nas quatro regiões de canto.
+    context.fillStyle = '#000000';
     context.fillRect(0, 0, width, height);
-    for (let i = 0; i < 78; i += 1) {
-      const x = (i * 173 + 37) % width;
-      const y = (i * 293 + 71) % height;
-      const radius = (i % 4 === 0) ? 2 : 1;
-      context.fillStyle = i % 5 === 0 ? 'rgba(170,190,255,.48)' : 'rgba(210,220,245,.28)';
+    const stars = [
+      [0.035,0.035],[0.09,0.075],[0.15,0.025],[0.045,0.16],[0.12,0.19],[0.19,0.11],
+      [0.84,0.035],[0.93,0.08],[0.97,0.16],[0.88,0.19],[0.78,0.11],[0.96,0.025],
+      [0.035,0.84],[0.09,0.93],[0.17,0.97],[0.045,0.77],[0.14,0.86],[0.19,0.95],
+      [0.84,0.96],[0.94,0.91],[0.97,0.82],[0.88,0.78],[0.78,0.9],[0.96,0.98]
+    ];
+    stars.forEach(function (star, index) {
+      const radius = index % 5 === 0 ? Math.max(1.4, width / 540) : Math.max(0.8, width / 1080);
+      context.fillStyle = index % 4 === 0 ? 'rgba(235,240,255,.72)' : 'rgba(205,218,245,.42)';
       context.beginPath();
-      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.arc(star[0] * width, star[1] * height, radius, 0, Math.PI * 2);
       context.fill();
-    }
+    });
   }
 
-  function drawFace(context, character, expression, type, baseX, baseY, baseSize, time, facing, labMode) {
+  function drawImageContain(context, image, x, y, maxWidth, maxHeight) {
+    if (!image || !image.naturalWidth || !image.naturalHeight) return null;
+    const ratio = Math.min(maxWidth / image.naturalWidth, maxHeight / image.naturalHeight);
+    const width = image.naturalWidth * ratio;
+    const height = image.naturalHeight * ratio;
+    const rect = { x: x + (maxWidth - width) / 2, y: y + (maxHeight - height) / 2, width: width, height: height };
+    context.drawImage(image, rect.x, rect.y, rect.width, rect.height);
+    return rect;
+  }
+
+  function drawFace(context, character, expression, type, baseX, baseY, baseWidth, baseHeight, time, facing, labMode) {
     const face = resolveExpression(character, expression);
     if (!face) return;
     const open = type === 'fala' && (Math.sin(time * Math.PI * 2 * 4.6) > -0.12);
@@ -275,10 +290,11 @@
     const image = state.imageCache[path];
     if (!image || !image.complete || !image.naturalWidth) return;
     const position = getPosition(character, expression);
-    const width = baseSize * position.scale;
+    // A escala é relativa à largura real da base; a proporção original do PNG é preservada.
+    const width = baseWidth * position.scale;
     const height = width * (image.naturalHeight / image.naturalWidth);
-    const centerX = baseX + position.x * baseSize + (labMode ? 0 : Math.sin(time * 2.4) * 1.8);
-    const centerY = baseY + position.y * baseSize + (labMode ? 0 : Math.sin(time * 3.1) * 1.6);
+    const centerX = baseX + position.x * baseWidth + (labMode ? 0 : Math.sin(time * 2.4) * 1.8);
+    const centerY = baseY + position.y * baseHeight + (labMode ? 0 : Math.sin(time * 3.1) * 1.6);
     context.save();
     context.translate(centerX, centerY);
     const direction = facing === 'auto' ? (position.facing || 'right') : (facing || position.facing || 'right');
@@ -324,15 +340,17 @@
     const character = state.characters.find(function (c) { return c.id === event.characterId; });
     if (!character) return;
     const base = state.imageCache[character.base];
-    const baseSize = 850;
-    const baseX = (W - baseSize) / 2;
+    const maxBaseSize = 850;
+    const baseX = (W - maxBaseSize) / 2;
     const baseY = 425 + Math.sin(elapsed * 2.1) * 11;
+    let baseRect = null;
     if (base && base.complete && base.naturalWidth) {
-      ctx.drawImage(base, baseX, baseY, baseSize, baseSize);
+      baseRect = drawImageContain(ctx, base, baseX, baseY, maxBaseSize, maxBaseSize);
     } else {
-      ctx.fillStyle = character.color; ctx.beginPath(); ctx.arc(W / 2, baseY + baseSize / 2, 280, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = character.color; ctx.beginPath(); ctx.arc(W / 2, baseY + maxBaseSize / 2, 280, 0, Math.PI * 2); ctx.fill();
+      baseRect = { x: baseX, y: baseY, width: maxBaseSize, height: maxBaseSize };
     }
-    drawFace(ctx, character, event.expression, event.type, baseX, baseY, baseSize, elapsed, event.facing, false);
+    if (baseRect) drawFace(ctx, character, event.expression, event.type, baseRect.x, baseRect.y, baseRect.width, baseRect.height, elapsed, event.facing, false);
 
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, 126);
@@ -348,18 +366,26 @@
     const character = state.characters.find(function (c) { return c.id === state.labCharacter; }) || state.characters[0];
     const expression = state.labExpression;
     const base = state.imageCache[character.base];
-    const size = 500;
-    const x = (labCanvas.width - size) / 2;
-    const y = (labCanvas.height - size) / 2;
+    const boxSize = 560;
+    const x = (labCanvas.width - boxSize) / 2;
+    const y = (labCanvas.height - boxSize) / 2;
     drawBackground(labCtx, labCanvas.width, labCanvas.height);
-    if (base && base.complete && base.naturalWidth) labCtx.drawImage(base, x, y, size, size);
-    drawFace(labCtx, character, expression, $('lab-mouth').value, x, y, size, 0, $('lab-facing').value, true);
-    labCtx.save();
-    labCtx.strokeStyle = 'rgba(170,160,255,.55)'; labCtx.lineWidth = 2;
-    labCtx.strokeRect(x, y, size, size);
-    labCtx.beginPath(); labCtx.moveTo(x + size / 2, y); labCtx.lineTo(x + size / 2, y + size);
-    labCtx.moveTo(x, y + size / 2); labCtx.lineTo(x + size, y + size / 2); labCtx.stroke();
-    labCtx.restore();
+    const baseRect = base && base.complete && base.naturalWidth
+      ? drawImageContain(labCtx, base, x, y, boxSize, boxSize)
+      : null;
+    if (baseRect) {
+      drawFace(labCtx, character, expression, $('lab-mouth').value, baseRect.x, baseRect.y, baseRect.width, baseRect.height, 0, $('lab-facing').value, true);
+      labCtx.save();
+      labCtx.strokeStyle = 'rgba(170,160,255,.55)'; labCtx.lineWidth = 2;
+      labCtx.strokeRect(baseRect.x, baseRect.y, baseRect.width, baseRect.height);
+      labCtx.beginPath();
+      labCtx.moveTo(baseRect.x + baseRect.width / 2, baseRect.y);
+      labCtx.lineTo(baseRect.x + baseRect.width / 2, baseRect.y + baseRect.height);
+      labCtx.moveTo(baseRect.x, baseRect.y + baseRect.height / 2);
+      labCtx.lineTo(baseRect.x + baseRect.width, baseRect.y + baseRect.height / 2);
+      labCtx.stroke();
+      labCtx.restore();
+    }
   }
 
   function getLabPosition() {
@@ -526,7 +552,7 @@
     if (state.exporting && state.recorder && state.recorder.state !== 'inactive') {
       state.exportStopTimer = setTimeout(function () {
         if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
-      }, 450);
+      }, 1800);
     }
   }
 
