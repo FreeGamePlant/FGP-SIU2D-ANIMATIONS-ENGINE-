@@ -889,11 +889,19 @@
     }
   }
 
+  let mediabunnyModulePromise = null;
+
   async function convertWebMBlobToMP4(webmBlob) {
-    const media = window.Mediabunny;
-    if (!media) {
-      throw new Error('O conversor MP4 não carregou. Verifique a conexão e atualize a página.');
+    // Carrega a build ESM no navegador. O arquivo .cjs do CDN foi servido
+    // com MIME application/node e o Chrome recusou executá-lo como script.
+    if (!mediabunnyModulePromise) {
+      mediabunnyModulePromise = import('https://esm.sh/mediabunny@1.66.7')
+        .catch(function (error) {
+          mediabunnyModulePromise = null;
+          throw new Error('Não foi possível carregar o conversor MP4: ' + error.message);
+        });
     }
+    const media = await mediabunnyModulePromise;
 
     const input = new media.Input({
       source: new media.BlobSource(webmBlob),
