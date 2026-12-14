@@ -52,6 +52,7 @@
     mediaCandidateIndex: 0,
     recorder: null,
     recorderChunks: [],
+    exportCancelled: false,
     canvasContext: null
   };
 
@@ -444,12 +445,27 @@
     $('timeline-total').textContent = result.events.length + (result.events.length === 1 ? ' segmento' : ' segmentos');
   }
 
+  function clearCurrentMedia() {
+    state.mediaRequestId += 1;
+    state.mediaReady = false;
+    state.mediaMissing = true;
+    state.currentEvent = null;
+    state.activeEventId = null;
+    sourceVideo.pause();
+    sourceVideo.removeAttribute('src');
+    sourceVideo.load();
+    $('asset-notice').classList.remove('assets-loaded');
+    $('asset-notice').querySelector('strong').textContent = 'Prévia ilustrativa';
+    $('asset-notice').querySelector('p').textContent = 'Selecione um segmento com animação cadastrada para carregar um clipe.';
+  }
+
   function analyzeScript() {
     stopPlayback();
     const result = parseScript(scriptInput.value);
     if (result.errors.length) {
       state.events = [];
       state.totalDuration = 0;
+      clearCurrentMedia();
       renderTimeline([], 0);
       $('play-button').disabled = true;
       $('export-button').disabled = true;
@@ -461,6 +477,10 @@
     }
 
     if (!result.events.length) {
+      state.events = [];
+      state.totalDuration = 0;
+      clearCurrentMedia();
+      updateStats({ events: [], totalDuration: 0 });
       setDiagnostics('Nenhum comando de animação foi encontrado. Adicione uma fala ou pausa.', 'error');
       $('play-button').disabled = true;
       $('export-button').disabled = true;
@@ -778,6 +798,13 @@
       $('play-button').disabled = !state.events.length;
       $('stop-button').disabled = true;
     }
+
+    // Se a exportação for interrompida antes do fim, finalize o MediaRecorder
+    // para liberar a captura e permitir uma nova exportação.
+    if (state.exporting && state.recorder && state.recorder.state !== 'inactive') {
+      state.exportCancelled = true;
+      state.recorder.stop();
+    }
   }
 
   function exportWebM() {
@@ -802,10 +829,12 @@
       state.recorderChunks = [];
       state.recorder = new MediaRecorder(stream, mimeType ? { mimeType: mimeType, videoBitsPerSecond: 8000000 } : { videoBitsPerSecond: 8000000 });
     } catch (error) {
+      if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
       setDiagnostics('Não foi possível iniciar a exportação: ' + error.message, 'error');
       return;
     }
 
+    state.exportCancelled = false;
     state.exporting = true;
     $('export-button').disabled = true;
     $('export-progress').hidden = false;
@@ -826,6 +855,14 @@
       state.exporting = false;
       $('export-button').disabled = false;
       $('export-progress').hidden = true;
+
+      const wasCancelled = state.exportCancelled;
+      state.exportCancelled = false;
+      if (wasCancelled) {
+        state.recorderChunks = [];
+        setDiagnostics('Exportação interrompida. Nenhum arquivo parcial foi baixado.', 'info');
+        return;
+      }
 
       if (!blob.size) {
         setDiagnostics('O arquivo exportado ficou vazio. Tente reproduzir a prévia e exportar novamente.', 'error');
