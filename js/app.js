@@ -783,10 +783,27 @@
       state.manifest = await response.json();
       state.characters = state.manifest.characters;
       state.characters.forEach(function (character) { state.byToken[character.token] = character; });
+      // Carrega calibrações padrão dos personagens; ajustes locais do Position Lab têm prioridade.
+      try {
+        const calibrationResponse = await fetch('assets/calibration/default.json', { cache: 'no-store' });
+        if (calibrationResponse.ok) {
+          const calibration = await calibrationResponse.json();
+          state.positions = calibration.positions || Object.create(null);
+        }
+      } catch (error) { state.positions = Object.create(null); }
       try {
         const saved = localStorage.getItem(STORAGE_POSITIONS);
-        if (saved) state.positions = JSON.parse(saved) || Object.create(null);
-      } catch (error) { state.positions = Object.create(null); }
+        if (saved) {
+          const localPositions = JSON.parse(saved) || Object.create(null);
+          Object.keys(localPositions).forEach(function (characterId) {
+            state.positions[characterId] = Object.assign(
+              {},
+              state.positions[characterId] || {},
+              localPositions[characterId] || {}
+            );
+          });
+        }
+      } catch (error) { /* Mantém as calibrações padrão se o armazenamento local estiver inválido. */ }
       renderCharacterLibrary();
       $('lab-character').replaceChildren();
       state.characters.forEach(function (character) {
