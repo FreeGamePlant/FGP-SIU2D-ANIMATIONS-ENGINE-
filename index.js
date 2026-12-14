@@ -449,6 +449,8 @@
 
   function clearCurrentMedia() {
     state.mediaRequestId += 1;
+    state.preloadGeneration += 1;
+    state.mediaPreloading = false;
     state.mediaReady = false;
     state.mediaMissing = true;
     state.currentEvent = null;
@@ -752,6 +754,10 @@
     $('play-button').disabled = true;
     $('stop-button').disabled = false;
     const first = state.events[0];
+    if (state.currentMediaVideo) {
+      state.currentMediaVideo.pause();
+      try { state.currentMediaVideo.currentTime = 0; } catch (error) {}
+    }
     setActiveEvent(first);
     state.rafId = requestAnimationFrame(playbackFrame);
   }
