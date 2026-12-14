@@ -1112,7 +1112,7 @@
     }, 1000 / 30);
   }
 
-    function bindEvents() {
+  function bindEvents() {
     $('analyze-button').addEventListener('click', analyzeScript);
     $('load-example').addEventListener('click', function () {
       scriptInput.value = EXAMPLE_SCRIPT;
