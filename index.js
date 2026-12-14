@@ -86,9 +86,7 @@
       INTERESSADA: 'interessado',
       OCULOS: 'oculos-escuros',
       OCULOSPRETOS: 'oculos-escuros',
-      OCULOSDEsol: 'oculos-escuros',
-      OCULOSESC UROS: 'oculos-escuros',
-      OCUL OSESCUROS: 'oculos-escuros',
+      OCULOSDESOL: 'oculos-escuros',
       OCULOSESCUROS: 'oculos-escuros',
       CONTENTE: 'contente'
     };
