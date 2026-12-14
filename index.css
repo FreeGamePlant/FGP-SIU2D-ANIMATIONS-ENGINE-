@@ -139,9 +139,14 @@ code { padding: 2px 4px; border-radius: 4px; color: #c5bbff; background: rgba(13
 .export-icon { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 8px; color: #c5bbff; background: rgba(139, 124, 255, .14); }
 .export-card > p { margin: 9px 0 12px; color: #9ca7bd; font-size: 9px; line-height: 1.5; }
 .export-footnote { display: block; margin-top: 8px; color: #78849b; font-size: 8px; line-height: 1.45; }
-.export-progress { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: #b9b0ff; font-size: 9px; }
+.export-progress { display: grid; gap: 8px; margin-top: 12px; color: #c7c0ff; font-size: 9px; }
 .export-progress[hidden] { display: none; }
-.export-progress span { width: 12px; height: 12px; border: 2px solid rgba(185, 176, 255, .3); border-top-color: #b9b0ff; border-radius: 50%; animation: spin .8s linear infinite; }
+.export-progress-status { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.export-progress-status small { flex: 1; color: #b9b0ff; font-size: 9px; line-height: 1.4; }
+.export-progress-status strong { color: #e5e0ff; font-size: 11px; font-variant-numeric: tabular-nums; }
+.export-progress-spinner { flex: 0 0 12px; width: 12px; height: 12px; border: 2px solid rgba(185, 176, 255, .3); border-top-color: #b9b0ff; border-radius: 50%; animation: spin .8s linear infinite; }
+.export-progress-track { width: 100%; height: 8px; overflow: hidden; border: 1px solid rgba(185, 176, 255, .16); border-radius: 999px; background: rgba(8, 13, 27, .75); }
+.export-progress-track > span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7667ed, #b9b0ff); transition: width .12s linear; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .timeline-panel, .reference-panel { margin-top: 17px; }
