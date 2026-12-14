@@ -137,3 +137,5 @@ A engine procura primeiro .mp4 e depois .webm. Use o mesmo nome de arquivo dentr
 ## Fluxo de atualização da biblioteca
 
 A pasta `atualizations/` funciona como área de entrada para novos clipes MP4. Coloque ali os arquivos recebidos e organize-os nas pastas de `assets/characters/<personagem>/<expressao>/`, usando sempre os nomes `fala.mp4` e `pausa.mp4`. A expressão deve corresponder exatamente às cadastradas na engine. Preserve os arquivos antigos até confirmar que os novos clipes estão funcionando.
+
+Free Game Plant 2022-2027, todos os direitos reservados.
