@@ -45,6 +45,10 @@
     mediaRequestId: 0,
     mediaCandidates: [],
     mediaCandidateIndex: 0,
+    mediaCache: Object.create(null),
+    currentMediaVideo: null,
+    preloadPromise: null,
+    mediaPreloading: false,
     recorder: null,
     recorderChunks: [],
     exportCancelled: false,
@@ -448,12 +452,15 @@
     state.mediaMissing = true;
     state.currentEvent = null;
     state.activeEventId = null;
-    sourceVideo.pause();
-    sourceVideo.removeAttribute('src');
-    sourceVideo.load();
+    state.currentMediaVideo = null;
+    Object.keys(state.mediaCache).forEach(function (key) {
+      const entry = state.mediaCache[key];
+      if (entry && entry.video) entry.video.pause();
+    });
+    state.mediaCache = Object.create(null);
     $('asset-notice').classList.remove('assets-loaded');
-    $('asset-notice').querySelector('strong').textContent = 'Vídeo não encontrado';
-    $('asset-notice').querySelector('p').textContent = 'Selecione um segmento para carregar o MP4 ou WebM correspondente.';
+    $('asset-notice').querySelector('strong').textContent = 'Vídeos ainda não preparados';
+    $('asset-notice').querySelector('p').textContent = 'Analise um roteiro para preparar os clipes antes da reprodução.';
   }
 
   function analyzeScript() {
@@ -490,12 +497,23 @@
     state.totalDuration = result.totalDuration;
     renderTimeline(state.events, state.totalDuration);
     updateStats(result);
-    $('play-button').disabled = false;
-    $('export-button').disabled = false;
+    $('play-button').disabled = true;
+    $('export-button').disabled = true;
     $('stage-placeholder').classList.add('hidden');
-    setDiagnostics(result.events.length + ' comando(s) interpretado(s). Duração estimada: ' + formatTime(result.totalDuration) + '.', 'success');
+    setDiagnostics('Preparando ' + result.events.length + ' segmento(s): carregando todos os vídeos antes da reprodução...', 'info');
     setActiveEvent(state.events[0]);
     drawFrame(state.events[0]);
+    state.preloadPromise = preloadMediaForEvents(state.events).then(function (summary) {
+      if (!state.events.length || state.events !== result.events) return;
+      setActiveEvent(state.events[0]);
+      drawFrame(state.events[0]);
+      $('play-button').disabled = false;
+      $('export-button').disabled = false;
+      const missingText = summary.missing
+        ? ' ' + summary.missing + ' clipe(s) não encontrado(s); esses trechos ficarão pretos.'
+        : ' Todos os clipes estão prontos.';
+      setDiagnostics('Pré-carregamento concluído: ' + summary.ready + ' clipe(s) pronto(s).' + missingText, summary.missing ? 'info' : 'success');
+    });
     return true;
   }
 
@@ -503,53 +521,128 @@
     return 'assets/characters/' + characterId + '/' + expression + '/' + type + '.' + extension;
   }
 
+  function mediaKey(event) {
+    return [event.characterId, event.expression, event.type].join('|');
+  }
+
+  function loadEventMedia(event) {
+    const key = mediaKey(event);
+    if (state.mediaCache[key]) return state.mediaCache[key].promise;
+
+    const video = document.createElement('video');
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+
+    const entry = { video: video, ready: false, missing: false, promise: null };
+    state.mediaCache[key] = entry;
+
+    entry.promise = new Promise(function (resolve) {
+      let candidateIndex = 0;
+      const candidates = [
+        getAssetPath(event.characterId, event.expression, event.type, 'mp4'),
+        getAssetPath(event.characterId, event.expression, event.type, 'webm')
+      ];
+      let settled = false;
+      let timeoutId = 0;
+
+      function finish(missing) {
+        if (settled) return;
+        settled = true;
+        if (timeoutId) clearTimeout(timeoutId);
+        video.onloadeddata = null;
+        video.onerror = null;
+        entry.ready = !missing && video.readyState >= 2;
+        entry.missing = missing || !entry.ready;
+        resolve(entry);
+      }
+
+      function tryCandidate() {
+        video.onloadeddata = function () { finish(false); };
+        video.onerror = function () {
+          candidateIndex += 1;
+          if (candidateIndex < candidates.length) {
+            video.src = candidates[candidateIndex];
+            video.load();
+          } else {
+            finish(true);
+          }
+        };
+        video.src = candidates[candidateIndex];
+        video.load();
+      }
+
+      timeoutId = setTimeout(function () { finish(true); }, 20000);
+      tryCandidate();
+    });
+
+    return entry.promise;
+  }
+
+  async function preloadMediaForEvents(events) {
+    state.mediaPreloading = true;
+    state.mediaCache = Object.create(null);
+    const uniqueEvents = [];
+    const seen = Object.create(null);
+    events.forEach(function (event) {
+      const key = mediaKey(event);
+      if (!seen[key]) {
+        seen[key] = true;
+        uniqueEvents.push(event);
+      }
+    });
+
+    let nextIndex = 0;
+    let ready = 0;
+    let missing = 0;
+    const workerCount = Math.min(4, uniqueEvents.length);
+    const workers = Array.from({ length: workerCount }, async function () {
+      while (nextIndex < uniqueEvents.length) {
+        const event = uniqueEvents[nextIndex];
+        nextIndex += 1;
+        const entry = await loadEventMedia(event);
+        if (entry.ready) ready += 1;
+        else missing += 1;
+      }
+    });
+
+    await Promise.all(workers);
+    state.mediaPreloading = false;
+    return { ready: ready, missing: missing, total: uniqueEvents.length };
+  }
+
   function setActiveEvent(event) {
     state.currentEvent = event;
     state.activeEventId = event ? event.id : null;
-    if (!event) return;
+    if (!event) {
+      state.currentMediaVideo = null;
+      state.mediaReady = false;
+      state.mediaMissing = true;
+      return;
+    }
 
     $('current-speaker').textContent = event.characterName.toUpperCase() + ' · ' + formatLabel(event.expression).toUpperCase() + ' · ' + event.type.toUpperCase();
-    const candidates = [
-      getAssetPath(event.characterId, event.expression, event.type, 'mp4'),
-      getAssetPath(event.characterId, event.expression, event.type, 'webm')
-    ];
-    state.mediaCandidates = candidates;
-    state.mediaCandidateIndex = 0;
-    state.mediaReady = false;
-    state.mediaMissing = true;
-    state.mediaRequestId += 1;
-    const requestId = state.mediaRequestId;
+    const entry = state.mediaCache[mediaKey(event)];
+    state.currentMediaVideo = entry && entry.ready ? entry.video : null;
+    state.mediaReady = Boolean(state.currentMediaVideo);
+    state.mediaMissing = !state.mediaReady;
 
-    sourceVideo.pause();
-    sourceVideo.onloadeddata = function () {
-      if (requestId !== state.mediaRequestId) return;
-      state.mediaReady = true;
-      state.mediaMissing = false;
-      sourceVideo.loop = true;
-      sourceVideo.muted = true;
-      if (state.playing) sourceVideo.play().catch(function () {});
+    if (state.mediaReady) {
+      const video = state.currentMediaVideo;
+      video.loop = true;
+      video.muted = true;
+      if (state.playing && video.paused) video.play().catch(function () {});
       $('asset-notice').classList.add('assets-loaded');
-      $('asset-notice').querySelector('strong').textContent = 'Animação carregada';
-      $('asset-notice').querySelector('p').textContent = 'O clipe de ' + event.characterName + ' (' + formatLabel(event.expression) + ') está em uso.';
-      drawFrame(event);
-    };
-    sourceVideo.onerror = function () {
-      if (requestId !== state.mediaRequestId) return;
-      state.mediaCandidateIndex += 1;
-      if (state.mediaCandidateIndex < state.mediaCandidates.length) {
-        sourceVideo.src = state.mediaCandidates[state.mediaCandidateIndex];
-        sourceVideo.load();
-      } else {
-        state.mediaReady = false;
-        state.mediaMissing = true;
-        $('asset-notice').classList.remove('assets-loaded');
-        $('asset-notice').querySelector('strong').textContent = 'Vídeo não encontrado';
-        $('asset-notice').querySelector('p').textContent = 'Não encontrei o MP4 nem o WebM desta expressão. O quadro permanecerá preto.';
-        drawFrame(event);
-      }
-    };
-    sourceVideo.src = candidates[0];
-    sourceVideo.load();
+      $('asset-notice').querySelector('strong').textContent = 'Animação pré-carregada';
+      $('asset-notice').querySelector('p').textContent = 'O clipe de ' + event.characterName + ' (' + formatLabel(event.expression) + ') já está preparado para troca instantânea.';
+    } else {
+      $('asset-notice').classList.remove('assets-loaded');
+      $('asset-notice').querySelector('strong').textContent = state.mediaPreloading ? 'Preparando vídeos...' : 'Vídeo não encontrado';
+      $('asset-notice').querySelector('p').textContent = state.mediaPreloading
+        ? 'Todos os segmentos estão sendo carregados antes de iniciar.'
+        : 'Não encontrei o MP4 nem o WebM desta expressão. O quadro permanecerá preto.';
+    }
   }
 
   function drawBackground() {
@@ -562,23 +655,24 @@
     if (!ctx) return;
 
     drawBackground();
-    if (!event || !state.mediaReady || sourceVideo.readyState < 2 ||
-        sourceVideo.videoWidth <= 0 || sourceVideo.videoHeight <= 0) {
+    const video = state.currentMediaVideo;
+    if (!event || !state.mediaReady || !video || video.readyState < 2 ||
+        video.videoWidth <= 0 || video.videoHeight <= 0) {
       return;
     }
 
     // "Contain": mostra o clipe inteiro, sem cortes nem deformação.
     // Qualquer espaço que sobrar permanece preto (#000000).
     const scale = Math.min(
-      canvas.width / sourceVideo.videoWidth,
-      canvas.height / sourceVideo.videoHeight
+      canvas.width / video.videoWidth,
+      canvas.height / video.videoHeight
     );
-    const width = sourceVideo.videoWidth * scale;
-    const height = sourceVideo.videoHeight * scale;
+    const width = video.videoWidth * scale;
+    const height = video.videoHeight * scale;
     const x = (canvas.width - width) / 2;
     const y = (canvas.height - height) / 2;
 
-    ctx.drawImage(sourceVideo, x, y, width, height);
+    ctx.drawImage(video, x, y, width, height);
   }
 
   function findEventAt(time) {
@@ -614,7 +708,7 @@
     state.playing = false;
     if (state.rafId) cancelAnimationFrame(state.rafId);
     state.rafId = 0;
-    sourceVideo.pause();
+    if (state.currentMediaVideo) state.currentMediaVideo.pause();
     $('play-button').disabled = false;
     $('stop-button').disabled = true;
     if (state.recorder && state.recorder.state !== 'inactive') {
@@ -628,7 +722,9 @@
     const elapsed = Math.min((now - state.startTime) / 1000, state.totalDuration);
     const event = findEventAt(elapsed);
     if (event && event.id !== state.activeEventId) setActiveEvent(event);
-    if (event && state.mediaReady && sourceVideo.paused) sourceVideo.play().catch(function () {});
+    if (event && state.mediaReady && state.currentMediaVideo && state.currentMediaVideo.paused) {
+      state.currentMediaVideo.play().catch(function () {});
+    }
     drawFrame(event);
     updatePlaybackUI(elapsed);
 
@@ -658,7 +754,7 @@
       state.playing = false;
       if (state.rafId) cancelAnimationFrame(state.rafId);
       state.rafId = 0;
-      sourceVideo.pause();
+      if (state.currentMediaVideo) state.currentMediaVideo.pause();
       $('play-button').disabled = !state.events.length;
       $('stop-button').disabled = true;
     }
