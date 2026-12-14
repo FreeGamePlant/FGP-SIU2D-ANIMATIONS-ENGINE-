@@ -116,7 +116,10 @@
                 </div>
                 <p>Gera um Short 9:16 com o nome do personagem no topo. Sem dublagem e sem áudio.</p>
                 <button class="button button-export" id="export-button" type="button" disabled><span>⬇</span> Exportar SIU2D Animation</button>
-                <div class="export-progress" id="export-progress" hidden><span></span><small>Renderizando vídeo...</small></div>
+                <div class="export-progress" id="export-progress" hidden>
+                  <div class="export-progress-status"><span class="export-progress-spinner" aria-hidden="true"></span><small id="export-progress-label">Preparando exportação...</small><strong id="export-progress-percent">0%</strong></div>
+                  <div class="export-progress-track" id="export-progress-track" role="progressbar" aria-label="Progresso da exportação" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="export-progress-bar"></span></div>
+                </div>
                 <small class="export-footnote">A exportação depende do suporte a MediaRecorder do navegador.</small>
               </div>
             </div>
