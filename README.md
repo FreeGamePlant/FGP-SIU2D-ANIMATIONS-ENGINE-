@@ -56,3 +56,8 @@ A engine desenha a composição no Canvas com \`requestAnimationFrame\`, captura
 - O Position Lab permite ajustar rosto e orientação independentemente por expressão.
 - Os vídeos anteriores não foram apagados; estão preservados em \`assets/legacy-video/\`.
 - A timeline ainda é sequencial; cenas simultâneas com múltiplos personagens serão uma evolução posterior.
+
+
+## Orientação facial por personagem
+
+O manifesto aceita a propriedade opcional `faceRotation`, em graus, para girar somente a camada facial sem alterar a imagem-base. Urano usa `90` graus para permanecer visualmente deitado em todas as expressões, inclusive as compartilhadas. O Position Lab também exibe essa rotação.
