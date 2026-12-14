@@ -14,7 +14,7 @@ Engine web para transformar roteiros SIU2D em uma sequência de animações de p
 - Duração manual para falas e pausas, incluindo números decimais.
 - Timeline com os segmentos organizados em ordem.
 - Prévia em proporção 9:16.
-- Carregamento de animações WebM e fallback para MP4.
+- Carregamento automático de animações MP4 (com fallback para WebM).
 - Exportação WebM em formato Short 9:16 (1080 × 1920), 30 FPS, sem áudio.
 - Nome do personagem automaticamente desenhado no topo da imagem e incluído no vídeo exportado.
 
@@ -82,8 +82,8 @@ TERRA.PAUSA("assustada", 2);
 
 Cada expressão precisa de dois clipes:
 
-- fala.webm — animação do personagem falando.
-- pausa.webm — animação do personagem em silêncio.
+- fala.mp4 — animação do personagem falando (também aceita fala.webm).
+- pausa.mp4 — animação do personagem em silêncio (também aceita pausa.webm).
 
 Estrutura:
 
