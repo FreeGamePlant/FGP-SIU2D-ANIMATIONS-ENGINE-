@@ -15,7 +15,8 @@ Engine web para transformar roteiros SIU2D em uma sequência de animações de p
 - Timeline com os segmentos organizados em ordem.
 - Prévia em proporção 9:16.
 - Carregamento de animações WebM e fallback para MP4.
-- Exportação WebM em 1080 × 1920, 30 FPS, sem áudio.
+- Exportação WebM em formato Short 9:16 (1080 × 1920), 30 FPS, sem áudio.
+- Nome do personagem automaticamente desenhado no topo da imagem e incluído no vídeo exportado.
 
 ## Como executar
 
@@ -125,7 +126,7 @@ A engine procura primeiro .webm e depois .mp4. Use o mesmo nome de arquivo dentr
 
 ## Limitações conhecidas da primeira versão
 
-- A primeira versão renderiza um personagem por segmento.
+- A primeira versão renderiza um personagem por segmento e identifica esse personagem com uma legenda superior persistente durante o segmento.
 - O posicionamento dos personagens ainda é central e fixo.
 - A duração automática é uma estimativa; não substitui o ajuste baseado na dublagem.
 - A exportação utiliza MediaRecorder e gera WebM. MP4 poderá ser adicionado em uma etapa futura.
