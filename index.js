@@ -1,5 +1,5 @@
 /* FGP SIU2D Animations Engine
- * v1.0.0 - SIU Script parser, preview timeline and WebM exporter.
+ * v1.0.1 - SIU Script parser, preview timeline and MP4 exporter.
  */
 (function () {
   'use strict';
@@ -902,14 +902,21 @@
     // encerrando a exportação recém-iniciada.
     if (state.playing) stopPlayback();
 
+    // A exportação final deve ser MP4 (H.264), compatível com editores mobile.
+    // Não há fallback silencioso para WebM: se o navegador não suportar MP4,
+    // a engine informa o problema em vez de entregar um arquivo com extensão enganosa.
     const supportedTypes = [
-      'video/webm;codecs=vp9',
-      'video/webm;codecs=vp8',
-      'video/webm'
+      'video/mp4;codecs=avc1',
+      'video/mp4'
     ];
     const mimeType = supportedTypes.find(function (type) {
-      return MediaRecorder.isTypeSupported ? MediaRecorder.isTypeSupported(type) : type === 'video/webm';
+      return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type);
     }) || '';
+
+    if (!mimeType) {
+      setDiagnostics('Este navegador não oferece gravação MP4 (H.264). Atualize o navegador ou use outro compatível; nenhum WebM será exportado.', 'error');
+      return;
+    }
     let stream;
     try {
       stream = canvas.captureStream(0);
@@ -948,7 +955,8 @@
       state.exportStopTimer = 0;
       state.exportRenderTimer = 0;
       state.captureTrack = null;
-      const blob = new Blob(state.recorderChunks, { type: mimeType || 'video/webm' });
+      const finalMimeType = state.recorder && state.recorder.mimeType ? state.recorder.mimeType : mimeType;
+      const blob = new Blob(state.recorderChunks, { type: finalMimeType || mimeType });
       stream.getTracks().forEach(function (track) { track.stop(); });
       state.exporting = false;
       $('export-button').disabled = false;
@@ -967,16 +975,22 @@
         return;
       }
 
+      if (!String(finalMimeType || '').toLowerCase().includes('mp4')) {
+        state.recorderChunks = [];
+        setDiagnostics('O navegador não concluiu a gravação em MP4. Nenhum arquivo foi baixado.', 'error');
+        return;
+      }
+
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
       link.href = url;
-      link.download = 'FGP-SIU2D-' + stamp + '.webm';
+      link.download = 'FGP-SIU2D-' + stamp + '.mp4';
       document.body.append(link);
       link.click();
       link.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      setDiagnostics('Exportação concluída! O vídeo WebM foi gerado sem dublagem.', 'success');
+      setDiagnostics('Exportação concluída! O vídeo MP4 foi gerado sem dublagem.', 'success');
     };
 
     state.recorder.start(250);
