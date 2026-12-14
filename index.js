@@ -53,6 +53,7 @@
     recorder: null,
     recorderChunks: [],
     exportCancelled: false,
+    exportStopTimer: 0,
     canvasContext: null
   };
 
@@ -720,9 +721,8 @@
     if (state.currentMediaVideo) state.currentMediaVideo.pause();
     $('play-button').disabled = false;
     $('stop-button').disabled = true;
-    if (state.recorder && state.recorder.state !== 'inactive') {
-      state.recorder.stop();
-    }
+    // A prévia pode terminar independentemente da gravação.
+    // O MediaRecorder é encerrado pelo temporizador dedicado da exportação.
     updatePlaybackUI(state.totalDuration);
   }
 
@@ -776,6 +776,8 @@
     // para liberar a captura e permitir uma nova exportação.
     if (state.exporting && state.recorder && state.recorder.state !== 'inactive') {
       state.exportCancelled = true;
+      if (state.exportStopTimer) clearTimeout(state.exportStopTimer);
+      state.exportStopTimer = 0;
       state.recorder.stop();
     }
   }
@@ -828,6 +830,8 @@
     };
 
     state.recorder.onstop = function () {
+      if (state.exportStopTimer) clearTimeout(state.exportStopTimer);
+      state.exportStopTimer = 0;
       const blob = new Blob(state.recorderChunks, { type: mimeType || 'video/webm' });
       stream.getTracks().forEach(function (track) { track.stop(); });
       state.exporting = false;
@@ -861,6 +865,16 @@
 
     state.recorder.start(250);
     playFromStart();
+
+    // Segurança: a duração da gravação não depende do requestAnimationFrame.
+    // Mesmo que o ciclo visual termine ou seja interrompido inesperadamente,
+    // o MediaRecorder só é finalizado após o tempo total calculado da timeline.
+    state.exportStopTimer = setTimeout(function () {
+      if (!state.exporting || !state.recorder || state.recorder.state === 'inactive') return;
+      if (state.playing) finishPlayback();
+      updatePlaybackUI(state.totalDuration);
+      state.recorder.stop();
+    }, Math.ceil(state.totalDuration * 1000) + 350);
   }
 
   function bindEvents() {
