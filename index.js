@@ -90,7 +90,8 @@
       OCULOSPRETOS: 'oculos-escuros',
       OCULOSDESOL: 'oculos-escuros',
       OCULOSESCUROS: 'oculos-escuros',
-      CONTENTE: 'contente'
+      CONTENTE: 'contente',
+      IRRITADA: 'irritada'
     };
     return aliases[token] || String(value || '').trim().toLowerCase().replace(/\s+/g, '-');
   }
@@ -373,6 +374,7 @@
   function renderCharacterLibrary() {
     const grid = $('character-grid');
     grid.replaceChildren();
+    $('library-count').textContent = CHARACTERS.length + ' personagens cadastrados';
     CHARACTERS.forEach(function (character) {
       const card = document.createElement('article');
       card.className = 'character-card';
@@ -632,7 +634,7 @@
       ctx.fillRect(x - 145, eyeY - 38, 125, 82);
       ctx.fillRect(x + 20, eyeY - 38, 125, 82);
       ctx.fillRect(x - 20, eyeY - 10, 40, 13);
-    } else if (expression === 'braba' || expression === 'brabo') {
+    } else if (expression === 'braba' || expression === 'brabo' || expression === 'irritada') {
       ctx.strokeStyle = '#24202b';
       ctx.lineWidth = 17;
       ctx.lineCap = 'round';
