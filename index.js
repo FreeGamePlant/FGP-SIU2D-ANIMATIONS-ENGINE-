@@ -493,8 +493,8 @@
 
     $('current-speaker').textContent = event.characterName.toUpperCase() + ' · ' + formatLabel(event.expression).toUpperCase() + ' · ' + event.type.toUpperCase();
     const candidates = [
-      getAssetPath(event.characterId, event.expression, event.type, 'webm'),
-      getAssetPath(event.characterId, event.expression, event.type, 'mp4')
+      getAssetPath(event.characterId, event.expression, event.type, 'mp4'),
+      getAssetPath(event.characterId, event.expression, event.type, 'webm')
     ];
     state.mediaCandidates = candidates;
     state.mediaCandidateIndex = 0;
