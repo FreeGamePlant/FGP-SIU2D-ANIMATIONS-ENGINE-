@@ -54,6 +54,8 @@
     recorderChunks: [],
     exportCancelled: false,
     exportStopTimer: 0,
+    exportRenderTimer: 0,
+    captureTrack: null,
     canvasContext: null
   };
 
@@ -666,23 +668,35 @@
 
     drawBackground();
     const video = state.currentMediaVideo;
-    if (!event || !state.mediaReady || !video || video.readyState < 2 ||
-        video.videoWidth <= 0 || video.videoHeight <= 0) {
-      return;
+    if (event && state.mediaReady && video && video.readyState >= 2 &&
+        video.videoWidth > 0 && video.videoHeight > 0) {
+      // "Contain": mostra o clipe inteiro, sem cortes nem deformação.
+      const scale = Math.min(
+        canvas.width / video.videoWidth,
+        canvas.height / video.videoHeight
+      );
+      const width = video.videoWidth * scale;
+      const height = video.videoHeight * scale;
+      const x = (canvas.width - width) / 2;
+      const y = (canvas.height - height) / 2;
+      ctx.drawImage(video, x, y, width, height);
     }
 
-    // "Contain": mostra o clipe inteiro, sem cortes nem deformação.
-    // Qualquer espaço que sobrar permanece preto (#000000).
-    const scale = Math.min(
-      canvas.width / video.videoWidth,
-      canvas.height / video.videoHeight
-    );
-    const width = video.videoWidth * scale;
-    const height = video.videoHeight * scale;
-    const x = (canvas.width - width) / 2;
-    const y = (canvas.height - height) / 2;
-
-    ctx.drawImage(video, x, y, width, height);
+    // O nome faz parte do próprio canvas e, portanto, também do WebM.
+    if (event) {
+      const headerHeight = 132;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
+      ctx.fillRect(0, 0, canvas.width, headerHeight);
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 62px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      ctx.shadowBlur = 12;
+      ctx.fillText(event.characterName.toUpperCase(), canvas.width / 2, headerHeight / 2, canvas.width - 100);
+      ctx.restore();
+    }
   }
 
   function findEventAt(time) {
@@ -726,25 +740,35 @@
     updatePlaybackUI(state.totalDuration);
   }
 
-  function playbackFrame(now) {
+  function renderPlaybackAt(elapsed) {
     if (!state.playing) return;
-    const elapsed = Math.min((now - state.startTime) / 1000, state.totalDuration);
-    const event = findEventAt(elapsed);
+    const safeElapsed = Math.min(Math.max(0, elapsed), state.totalDuration);
+    const event = findEventAt(safeElapsed);
     if (event && event.id !== state.activeEventId) setActiveEvent(event);
     if (event && state.mediaReady && state.currentMediaVideo && state.currentMediaVideo.paused) {
       state.currentMediaVideo.play().catch(function () {});
     }
     drawFrame(event);
-    updatePlaybackUI(elapsed);
-
-    if (elapsed >= state.totalDuration) {
+    updatePlaybackUI(safeElapsed);
+    if (safeElapsed >= state.totalDuration) {
       finishPlayback();
-      return;
+      if (state.exporting && state.recorder && state.recorder.state !== 'inactive') {
+        if (state.exportRenderTimer) clearInterval(state.exportRenderTimer);
+        state.exportRenderTimer = 0;
+        state.exportStopTimer = setTimeout(function () {
+          if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
+        }, 300);
+      }
     }
-    state.rafId = requestAnimationFrame(playbackFrame);
   }
 
-  function playFromStart() {
+  function playbackFrame(now) {
+    if (!state.playing) return;
+    renderPlaybackAt((now - state.startTime) / 1000);
+    if (state.playing) state.rafId = requestAnimationFrame(playbackFrame);
+  }
+
+  function playFromStart(isExport) {
     if (!state.events.length) return;
     if (state.playing) finishPlayback();
     state.playing = true;
@@ -759,7 +783,8 @@
       try { state.currentMediaVideo.currentTime = 0; } catch (error) {}
     }
     setActiveEvent(first);
-    state.rafId = requestAnimationFrame(playbackFrame);
+    drawFrame(first);
+    if (!isExport) state.rafId = requestAnimationFrame(playbackFrame);
   }
 
   function stopPlayback() {
@@ -777,7 +802,9 @@
     if (state.exporting && state.recorder && state.recorder.state !== 'inactive') {
       state.exportCancelled = true;
       if (state.exportStopTimer) clearTimeout(state.exportStopTimer);
+      if (state.exportRenderTimer) clearInterval(state.exportRenderTimer);
       state.exportStopTimer = 0;
+      state.exportRenderTimer = 0;
       state.recorder.stop();
     }
   }
@@ -805,7 +832,13 @@
     }) || '';
     let stream;
     try {
-      stream = canvas.captureStream(30);
+      stream = canvas.captureStream(0);
+      state.captureTrack = stream.getVideoTracks()[0] || null;
+      if (!state.captureTrack || typeof state.captureTrack.requestFrame !== 'function') {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+        stream = canvas.captureStream(30);
+        state.captureTrack = null;
+      }
       state.recorderChunks = [];
       state.recorder = new MediaRecorder(stream, mimeType ? { mimeType: mimeType, videoBitsPerSecond: 8000000 } : { videoBitsPerSecond: 8000000 });
     } catch (error) {
@@ -831,7 +864,10 @@
 
     state.recorder.onstop = function () {
       if (state.exportStopTimer) clearTimeout(state.exportStopTimer);
+      if (state.exportRenderTimer) clearInterval(state.exportRenderTimer);
       state.exportStopTimer = 0;
+      state.exportRenderTimer = 0;
+      state.captureTrack = null;
       const blob = new Blob(state.recorderChunks, { type: mimeType || 'video/webm' });
       stream.getTracks().forEach(function (track) { track.stop(); });
       state.exporting = false;
@@ -864,17 +900,18 @@
     };
 
     state.recorder.start(250);
-    playFromStart();
+    playFromStart(true);
 
-    // Segurança: a duração da gravação não depende do requestAnimationFrame.
-    // Mesmo que o ciclo visual termine ou seja interrompido inesperadamente,
-    // o MediaRecorder só é finalizado após o tempo total calculado da timeline.
-    state.exportStopTimer = setTimeout(function () {
-      if (!state.exporting || !state.recorder || state.recorder.state === 'inactive') return;
-      if (state.playing) finishPlayback();
-      updatePlaybackUI(state.totalDuration);
-      state.recorder.stop();
-    }, Math.ceil(state.totalDuration * 1000) + 350);
+    // Exportação tem seu próprio relógio de renderização a 30 FPS.
+    // Cada quadro é desenhado e solicitado explicitamente ao track quando suportado.
+    state.exportRenderTimer = setInterval(function () {
+      if (!state.playing || !state.exporting) return;
+      const elapsed = (performance.now() - state.startTime) / 1000;
+      renderPlaybackAt(elapsed);
+      if (state.captureTrack && typeof state.captureTrack.requestFrame === 'function') {
+        state.captureTrack.requestFrame();
+      }
+    }, 1000 / 30);
   }
 
   function bindEvents() {
