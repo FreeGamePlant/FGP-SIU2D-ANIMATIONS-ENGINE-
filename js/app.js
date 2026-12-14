@@ -107,7 +107,7 @@
     const errors = [];
     const expressions = Object.create(null);
     const facings = Object.create(null);
-    state.characters.forEach(function (c) { expressions[c.id] = 'normal'; facings[c.id] = 'right'; });
+    state.characters.forEach(function (c) { expressions[c.id] = 'normal'; facings[c.id] = 'auto'; });
 
     function addEvent(character, type, expression, duration, text, facing, lineNumber) {
       events.push({
@@ -281,7 +281,8 @@
     const centerY = baseY + position.y * baseSize + (labMode ? 0 : Math.sin(time * 3.1) * 1.6);
     context.save();
     context.translate(centerX, centerY);
-    if ((facing || position.facing) === 'left') context.scale(-1, 1);
+    const direction = facing === 'auto' ? (position.facing || 'right') : (facing || position.facing || 'right');
+    if (direction === 'left') context.scale(-1, 1);
     context.drawImage(image, -width / 2, -height / 2, width, height);
     context.restore();
   }
