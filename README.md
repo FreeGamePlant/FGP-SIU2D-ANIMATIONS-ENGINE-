@@ -2,7 +2,7 @@
 
 Engine web para transformar roteiros SIU2D em uma sequência de animações de planetinhas e exportar o resultado em vídeo vertical.
 
-**Versão inicial:** 0.1.0  
+**Versão estável:** 1.0.0  
 **Tecnologias:** HTML, CSS e JavaScript puro. Sem dependências externas.
 
 ## O que já existe
@@ -124,10 +124,15 @@ A engine procura primeiro .mp4 e depois .webm. Use o mesmo nome de arquivo dentr
 | Urano | urano | normal |
 | Plutão | plutao | normal, contente |
 
-## Limitações conhecidas da primeira versão
+## Limitações conhecidas da versão 1.0.0
 
 - A primeira versão renderiza um personagem por segmento e identifica esse personagem com uma legenda superior persistente durante o segmento.
 - O posicionamento dos personagens ainda é central e fixo.
 - A duração automática é uma estimativa; não substitui o ajuste baseado na dublagem.
 - A exportação utiliza MediaRecorder e gera WebM. MP4 poderá ser adicionado em uma etapa futura.
-- Os vídeos reais ainda precisam ser adicionados às pastas correspondentes.
+- A biblioteca inicial de MP4 foi organizada nas pastas de personagem/expressão. Ainda faltam `terra/normal/pausa.mp4` e os dois clipes de `venus/normal`.
+
+
+## Fluxo de atualização da biblioteca
+
+A pasta `atualizations/` funciona como área de entrada para novos clipes MP4. Coloque ali os arquivos recebidos e organize-os nas pastas de `assets/characters/<personagem>/<expressao>/`, usando sempre os nomes `fala.mp4` e `pausa.mp4`. A expressão deve corresponder exatamente às cadastradas na engine. Preserve os arquivos antigos até confirmar que os novos clipes estão funcionando.

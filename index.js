@@ -1,5 +1,5 @@
 /* FGP SIU2D Animations Engine
- * v0.1.0 - SIU Script parser, preview timeline and WebM exporter.
+ * v1.0.0 - SIU Script parser, preview timeline and WebM exporter.
  */
 (function () {
   'use strict';

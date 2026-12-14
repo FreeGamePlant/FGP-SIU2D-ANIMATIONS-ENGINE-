@@ -1,1 +1,5 @@
-Este Arquivo é apenas para receber novos arquivos mp4 para serem movidos para as demais pastas do projeto e serem colocados ou substituirem versões antigas
+# Área de atualizações da biblioteca
+
+Coloque aqui novos arquivos MP4 antes de organizá-los. Depois, mova cada clipe para `assets/characters/<personagem>/<expressao>/` e padronize o nome como `fala.mp4` ou `pausa.mp4`.
+
+A pasta é mantida como área de entrada; os clipes ativos ficam em `assets/characters/`.
