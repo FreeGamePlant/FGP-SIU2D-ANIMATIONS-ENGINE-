@@ -18,7 +18,7 @@
     manifest: null, characters: [], byToken: Object.create(null),
     events: [], totalDuration: 0, playing: false, exporting: false,
     startTime: 0, rafId: 0, activeEventId: null, currentEvent: null,
-    imageCache: Object.create(null), missingAssets: [],
+    imageCache: Object.create(null), imagePromises: Object.create(null), missingAssets: [],
     positions: Object.create(null), labCharacter: 'terra', labExpression: 'normal',
     recorder: null, recorderChunks: [], exportStream: null,
     exportCancelled: false, exportStopTimer: 0, mediabunnyPromise: null
@@ -202,14 +202,15 @@
 
   function loadImage(src) {
     if (!src) return Promise.resolve(null);
-    if (state.imageCache[src]) return state.imageCache[src];
-    state.imageCache[src] = new Promise(function (resolve) {
+    if (state.imageCache[src]) return Promise.resolve(state.imageCache[src]);
+    if (state.imagePromises[src]) return state.imagePromises[src];
+    state.imagePromises[src] = new Promise(function (resolve) {
       const image = new Image();
-      image.onload = function () { resolve(image); };
-      image.onerror = function () { state.missingAssets.push(src); resolve(null); };
+      image.onload = function () { state.imageCache[src] = image; resolve(image); };
+      image.onerror = function () { state.missingAssets.push(src); state.imageCache[src] = null; resolve(null); };
       image.src = src;
     });
-    return state.imageCache[src];
+    return state.imagePromises[src];
   }
 
   function collectImagePaths() {
@@ -271,7 +272,7 @@
     if (!face) return;
     const open = type === 'fala' && (Math.sin(time * Math.PI * 2 * 4.6) > -0.12);
     const path = open ? face.talk : face.pause;
-    const image = state.imageCache[path] && state.imageCache[path].then ? null : state.imageCache[path];
+    const image = state.imageCache[path];
     if (!image || !image.complete || !image.naturalWidth) return;
     const position = getPosition(character, expression);
     const width = baseSize * position.scale;
@@ -694,8 +695,8 @@
         'SATURNO.EXPRESSAO: "normal";',
         'SATURNO.FALA: "Tenho uma proposta." @2;',
         'MERCURIO.EXPRESSAO: "oculos-escuros";',
-        'MERCURIO.FALA: "Ih, lá vem..." @2;',
-        'MERCURIO.OLHAR: "esquerda";'
+        'MERCURIO.OLHAR: "esquerda";',
+        'MERCURIO.FALA: "Ih, lá vem..." @2;'
       ].join('\n');
       try { localStorage.setItem(STORAGE_SCRIPT, $('script-input').value); } catch (error) {}
       analyzeScript();
