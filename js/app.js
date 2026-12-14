@@ -353,7 +353,7 @@
     const y = (labCanvas.height - size) / 2;
     drawBackground(labCtx, labCanvas.width, labCanvas.height);
     if (base && base.complete && base.naturalWidth) labCtx.drawImage(base, x, y, size, size);
-    drawFace(labCtx, character, expression, 'pausa', x, y, size, 0, $('lab-facing').value, true);
+    drawFace(labCtx, character, expression, $('lab-mouth').value, x, y, size, 0, $('lab-facing').value, true);
     labCtx.save();
     labCtx.strokeStyle = 'rgba(170,160,255,.55)'; labCtx.lineWidth = 2;
     labCtx.strokeRect(x, y, size, size);
@@ -725,6 +725,7 @@
     });
     $('lab-character').addEventListener('change', function () { setLabCharacter(this.value); });
     $('lab-expression').addEventListener('change', function () { state.labExpression = this.value; updateLabControls(); renderLab(); });
+    $('lab-mouth').addEventListener('change', renderLab);
     ['lab-x', 'lab-y', 'lab-scale', 'lab-facing'].forEach(function (id) {
       $(id).addEventListener('input', updateLabFromSliders);
       $(id).addEventListener('change', updateLabFromSliders);
