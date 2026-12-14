@@ -249,6 +249,11 @@
     return saved || { x: defaults.x, y: defaults.y, scale: defaults.scale, facing: 'right' };
   }
 
+  function getCharacterSize(character) {
+    const saved = state.positions[character.id] && state.positions[character.id]._baseSize;
+    return Math.max(0.4, Math.min(1.25, Number(saved) || 1));
+  }
+
   function savePositions() {
     try { localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(state.positions)); } catch (error) {}
   }
@@ -340,7 +345,7 @@
     const character = state.characters.find(function (c) { return c.id === event.characterId; });
     if (!character) return;
     const base = state.imageCache[character.base];
-    const maxBaseSize = 850;
+    const maxBaseSize = 850 * getCharacterSize(character);
     const baseX = (W - maxBaseSize) / 2;
     const baseY = 425 + Math.sin(elapsed * 2.1) * 11;
     let baseRect = null;
@@ -366,7 +371,7 @@
     const character = state.characters.find(function (c) { return c.id === state.labCharacter; }) || state.characters[0];
     const expression = state.labExpression;
     const base = state.imageCache[character.base];
-    const boxSize = 560;
+    const boxSize = 560 * getCharacterSize(character);
     const x = (labCanvas.width - boxSize) / 2;
     const y = (labCanvas.height - boxSize) / 2;
     drawBackground(labCtx, labCanvas.width, labCanvas.height);
@@ -398,6 +403,9 @@
     $('lab-x').value = Math.round(p.x * 100);
     $('lab-y').value = Math.round(p.y * 100);
     $('lab-scale').value = Math.round(p.scale * 100);
+    const character = state.characters.find(function (c) { return c.id === state.labCharacter; });
+    $('lab-base-size').value = Math.round(getCharacterSize(character) * 100);
+    $('lab-base-size-value').textContent = $('lab-base-size').value + '%';
     $('lab-x-value').textContent = $('lab-x').value + '%';
     $('lab-y-value').textContent = $('lab-y').value + '%';
     $('lab-scale-value').textContent = $('lab-scale').value + '%';
@@ -689,6 +697,7 @@
   function updateLabFromSliders() {
     const character = state.characters.find(function (c) { return c.id === state.labCharacter; });
     if (!state.positions[character.id]) state.positions[character.id] = Object.create(null);
+    state.positions[character.id]._baseSize = Number($('lab-base-size').value) / 100;
     state.positions[character.id][state.labExpression] = {
       x: Number($('lab-x').value) / 100,
       y: Number($('lab-y').value) / 100,
@@ -752,7 +761,7 @@
     $('lab-character').addEventListener('change', function () { setLabCharacter(this.value); });
     $('lab-expression').addEventListener('change', function () { state.labExpression = this.value; updateLabControls(); renderLab(); });
     $('lab-mouth').addEventListener('change', renderLab);
-    ['lab-x', 'lab-y', 'lab-scale', 'lab-facing'].forEach(function (id) {
+    ['lab-x', 'lab-y', 'lab-scale', 'lab-facing', 'lab-base-size'].forEach(function (id) {
       $(id).addEventListener('input', updateLabFromSliders);
       $(id).addEventListener('change', updateLabFromSliders);
     });
