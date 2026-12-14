@@ -198,6 +198,7 @@
       "name": "Urano",
       "color": "#70c8d7",
       "base": "urano.jpg",
+      "faceRotation": 90,
       "calibration": {
         "x": 0.5,
         "y": 0.45,
