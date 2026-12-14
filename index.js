@@ -543,7 +543,7 @@
         state.mediaReady = false;
         state.mediaMissing = true;
         $('asset-notice').classList.remove('assets-loaded');
-        $('asset-notice').querySelector('strong').textContent = 'Prévia ilustrativa';
+        $('asset-notice').querySelector('strong').textContent = 'Vídeo não encontrado';
         $('asset-notice').querySelector('p').textContent = 'Não encontrei o MP4 nem o WebM desta expressão. O quadro permanecerá preto.';
         drawFrame(event);
       }
