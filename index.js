@@ -31,12 +31,6 @@
     'MERCURIO.FALA: "Calma, pedra espacial.";'
   ].join('\n');
 
-  const COLORS = {
-    backgroundTop: '#111a35',
-    backgroundBottom: '#080d1b',
-    accent: '#8b7cff'
-  };
-
   const state = {
     events: [],
     totalDuration: 0,
@@ -458,8 +452,8 @@
     sourceVideo.removeAttribute('src');
     sourceVideo.load();
     $('asset-notice').classList.remove('assets-loaded');
-    $('asset-notice').querySelector('strong').textContent = 'Prévia ilustrativa';
-    $('asset-notice').querySelector('p').textContent = 'Selecione um segmento com animação cadastrada para carregar um clipe.';
+    $('asset-notice').querySelector('strong').textContent = 'Vídeo não encontrado';
+    $('asset-notice').querySelector('p').textContent = 'Selecione um segmento para carregar o MP4 ou WebM correspondente.';
   }
 
   function analyzeScript() {
@@ -550,7 +544,7 @@
         state.mediaMissing = true;
         $('asset-notice').classList.remove('assets-loaded');
         $('asset-notice').querySelector('strong').textContent = 'Prévia ilustrativa';
-        $('asset-notice').querySelector('p').textContent = 'Ainda não encontrei o vídeo desta expressão. O renderizador usará a prévia ilustrativa.';
+        $('asset-notice').querySelector('p').textContent = 'Não encontrei o MP4 nem o WebM desta expressão. O quadro permanecerá preto.';
         drawFrame(event);
       }
     };
@@ -559,183 +553,32 @@
   }
 
   function drawBackground() {
-    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    gradient.addColorStop(0, COLORS.backgroundTop);
-    gradient.addColorStop(1, COLORS.backgroundBottom);
-    ctx.fillStyle = gradient;
+    // O quadro inteiro começa sempre em preto puro.
+    ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    for (let i = 0; i < 95; i += 1) {
-      const x = (i * 137 + 41) % canvas.width;
-      const y = (i * 293 + 97) % canvas.height;
-      const radius = 2 + (i % 3);
-      ctx.globalAlpha = 0.18 + ((i % 5) * 0.08);
-      ctx.fillStyle = '#dce7ff';
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function drawPlaceholderPlanet(event) {
-    const character = CHARACTERS.find(function (item) { return item.id === event.characterId; });
-    const color = character ? character.color : '#8b7cff';
-    const x = canvas.width / 2;
-    const y = canvas.height * 0.49;
-    const radius = 270;
-
-    ctx.save();
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 95;
-    const orb = ctx.createRadialGradient(x - 100, y - 120, 20, x, y, radius);
-    orb.addColorStop(0, '#ffffff');
-    orb.addColorStop(0.16, color);
-    orb.addColorStop(1, '#18233e');
-    ctx.fillStyle = orb;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-
-    if (event.characterId === 'saturno') {
-      ctx.strokeStyle = 'rgba(230, 205, 160, .8)';
-      ctx.lineWidth = 36;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 35, radius + 115, 95, -0.18, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    drawFace(event, x, y);
-    ctx.restore();
-  }
-
-  function drawFace(event, x, y) {
-    const expression = event.expression;
-    const speaking = event.type === 'fala' && state.playing;
-    const eyeY = y - 45;
-    const eyeGap = expression === 'assustada' ? 88 : 76;
-    const eyeRadius = expression === 'assustada' ? 36 : 28;
-
-    ctx.fillStyle = '#f9fbff';
-    [-1, 1].forEach(function (direction) {
-      ctx.beginPath();
-      ctx.ellipse(x + direction * eyeGap, eyeY, eyeRadius, eyeRadius * 1.22, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#172033';
-      ctx.beginPath();
-      ctx.arc(x + direction * eyeGap + 5, eyeY + 3, eyeRadius * 0.42, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f9fbff';
-    });
-
-    if (expression === 'oculos-escuros') {
-      ctx.fillStyle = '#121722';
-      ctx.fillRect(x - 145, eyeY - 38, 125, 82);
-      ctx.fillRect(x + 20, eyeY - 38, 125, 82);
-      ctx.fillRect(x - 20, eyeY - 10, 40, 13);
-    } else if (expression === 'braba' || expression === 'brabo' || expression === 'irritada') {
-      ctx.strokeStyle = '#24202b';
-      ctx.lineWidth = 17;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x - 145, eyeY - 68);
-      ctx.lineTo(x - 48, eyeY - 30);
-      ctx.moveTo(x + 145, eyeY - 68);
-      ctx.lineTo(x + 48, eyeY - 30);
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = '#22202a';
-    ctx.lineWidth = 19;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    if (speaking) {
-      ctx.ellipse(x, y + 105, 43, 52, 0, 0, Math.PI * 2);
-    } else if (expression === 'assustada') {
-      ctx.ellipse(x, y + 112, 39, 55, 0, 0, Math.PI * 2);
-    } else if (expression === 'braba' || expression === 'brabo') {
-      ctx.moveTo(x - 55, y + 125);
-      ctx.lineTo(x + 55, y + 125);
-    } else if (expression === 'contente') {
-      ctx.arc(x, y + 78, 72, 0.15, Math.PI - 0.15);
-    } else {
-      ctx.arc(x, y + 75, 64, 0.2, Math.PI - 0.2);
-    }
-    ctx.stroke();
-  }
-
-  function drawCharacterLabel(event) {
-    if (!event) return;
-
-    const character = CHARACTERS.find(function (item) { return item.id === event.characterId; });
-    const color = character ? character.color : '#9585ff';
-    const label = event.characterName;
-    const centerX = canvas.width / 2;
-    const top = 82;
-    const height = 104;
-
-    ctx.save();
-    ctx.font = '700 52px Inter, Arial, sans-serif';
-    const textWidth = ctx.measureText(label).width;
-    const pillWidth = Math.max(250, textWidth + 150);
-    const left = (canvas.width - pillWidth) / 2;
-
-    // Fundo escuro translúcido para manter o nome legível sobre qualquer clipe.
-    ctx.fillStyle = 'rgba(7, 11, 24, 0.78)';
-    ctx.strokeStyle = 'rgba(211, 220, 255, 0.24)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(left, top, pillWidth, height, 30);
-    ctx.fill();
-    ctx.stroke();
-
-    // Indicador colorido identifica visualmente o personagem.
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(left + 55, top + height / 2, 15, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, centerX + 22, top + height / 2 + 1);
-    ctx.restore();
   }
 
   function drawFrame(event) {
     if (!ctx) return;
+
     drawBackground();
-    if (!event) {
-      ctx.fillStyle = 'rgba(230,238,255,.78)';
-      ctx.textAlign = 'center';
-      ctx.font = '600 42px Arial, sans-serif';
-      ctx.fillText('FGP SIU2D ENGINE', canvas.width / 2, canvas.height * 0.5);
+    if (!event || !state.mediaReady || sourceVideo.readyState < 2 ||
+        sourceVideo.videoWidth <= 0 || sourceVideo.videoHeight <= 0) {
       return;
     }
 
-    if (state.mediaReady && sourceVideo.readyState >= 2 && sourceVideo.videoWidth > 0) {
-      const sourceRatio = sourceVideo.videoWidth / sourceVideo.videoHeight;
-      const shortRatio = 9 / 16;
+    // "Contain": mostra o clipe inteiro, sem cortes nem deformação.
+    // Qualquer espaço que sobrar permanece preto (#000000).
+    const scale = Math.min(
+      canvas.width / sourceVideo.videoWidth,
+      canvas.height / sourceVideo.videoHeight
+    );
+    const width = sourceVideo.videoWidth * scale;
+    const height = sourceVideo.videoHeight * scale;
+    const x = (canvas.width - width) / 2;
+    const y = (canvas.height - height) / 2;
 
-      if (Math.abs(sourceRatio - shortRatio) < 0.035) {
-        // Clipes já produzidos em formato Short ocupam o quadro inteiro.
-        ctx.drawImage(sourceVideo, 0, 0, canvas.width, canvas.height);
-      } else {
-        // Outros formatos são ajustados proporcionalmente, sem distorção.
-        const maxWidth = canvas.width * 0.88;
-        const maxHeight = canvas.height * 0.62;
-        const scale = Math.min(maxWidth / sourceVideo.videoWidth, maxHeight / sourceVideo.videoHeight);
-        const width = sourceVideo.videoWidth * scale;
-        const height = sourceVideo.videoHeight * scale;
-        ctx.drawImage(sourceVideo, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-      }
-    } else {
-      drawPlaceholderPlanet(event);
-    }
-
-    // O nome é desenhado no Canvas, portanto aparece na prévia e no WebM exportado.
-    drawCharacterLabel(event);
+    ctx.drawImage(sourceVideo, x, y, width, height);
   }
 
   function findEventAt(time) {
