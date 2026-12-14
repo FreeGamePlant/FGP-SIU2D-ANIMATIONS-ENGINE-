@@ -818,6 +818,11 @@
     }
     if (state.exporting) return;
 
+    // Se a prévia já estiver em reprodução, encerre-a antes de iniciar o recorder.
+    // Caso contrário, playFromStart() chamaria finishPlayback() após o recorder.start(),
+    // encerrando a exportação recém-iniciada.
+    if (state.playing) stopPlayback();
+
     const supportedTypes = [
       'video/webm;codecs=vp9',
       'video/webm;codecs=vp8',
