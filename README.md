@@ -92,18 +92,18 @@ assets/
 └── characters/
     └── terra/
         ├── normal/
-        │   ├── fala.webm
-        │   └── pausa.webm
+        │   ├── fala.mp4
+        │   └── pausa.mp4
         └── assustada/
-            ├── fala.webm
-            └── pausa.webm
+            ├── fala.mp4
+            └── pausa.mp4
 ~~~
 
-A engine procura primeiro .mp4 e depois .webm. Use o mesmo nome de arquivo dentro de cada pasta de expressão. Os vídeos 9:16 ocupam todo o quadro vertical; outros formatos são ajustados sem distorção.
+A engine procura primeiro .mp4 e depois .webm. Use o mesmo nome de arquivo dentro de cada pasta de expressão. Os vídeos 9:16 ocupam todo o quadro vertical; outros formatos são ajustados sem distorção. A biblioteca atual contém 29 dos 32 clipes previstos: faltam `terra/normal/pausa.mp4`, `venus/normal/fala.mp4` e `venus/normal/pausa.mp4`.
 
 ### Recomendações para os clipes
 
-- Prefira WebM com transparência (canal alfa), para mostrar somente o planetinha sobre o fundo da engine.
+- Para transparência (canal alfa), use WebM compatível com alpha. Como a engine prioriza MP4, não mantenha um MP4 na mesma pasta se quiser que o WebM transparente seja selecionado.
 - Mantenha o personagem centralizado e com tamanho consistente entre fala e pausa.
 - Use o mesmo enquadramento e a mesma posição em todas as expressões.
 - Os clipes devem ser curtos e funcionar bem em loop.
