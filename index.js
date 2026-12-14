@@ -664,7 +664,7 @@
   }
 
   function wrapSubtitleText(text, maxWidth) {
-    const words = String(text || '').trim().split(/\\s+/).filter(Boolean);
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
     const lines = [];
     let line = '';
 
