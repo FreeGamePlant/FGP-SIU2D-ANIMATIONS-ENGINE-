@@ -1,0 +1,132 @@
+# FGP SIU2D Animations Engine
+
+Engine web para transformar roteiros SIU2D em uma sequência de animações de planetinhas e exportar o resultado em vídeo vertical.
+
+**Versão inicial:** 0.1.0  
+**Tecnologias:** HTML, CSS e JavaScript puro. Sem dependências externas.
+
+## O que já existe
+
+- Editor de roteiro com a linguagem SIU Script.
+- Parser com validação de personagens, comandos e expressões.
+- Expressões persistentes por personagem.
+- Duração automática estimada para falas.
+- Duração manual para falas e pausas, incluindo números decimais.
+- Timeline com os segmentos organizados em ordem.
+- Prévia em proporção 9:16.
+- Carregamento de animações WebM e fallback para MP4.
+- Exportação WebM em 1080 × 1920, 30 FPS, sem áudio.
+
+## Como executar
+
+1. Abra o arquivo index.html em um navegador moderno (Chrome ou Edge recomendado).
+2. Escreva o roteiro no editor.
+3. Clique em **Analisar roteiro**.
+4. Clique em **Reproduzir** para conferir a animação.
+5. Clique em **Exportar SIU2D Animation** para gerar o arquivo WebM.
+6. Faça a dublagem e os ajustes finais no editor de vídeo de sua preferência.
+
+Também é possível hospedar o repositório no GitHub Pages.
+
+## SIU Script
+
+Cada comando deve ficar em uma linha. Os nomes dos personagens não diferenciam maiúsculas de minúsculas e podem ser escritos com ou sem acentos.
+
+### Expressão
+
+A expressão escolhida permanece ativa para aquele personagem até ser alterada.
+
+~~~js
+TERRA.EXPRESSAO: "assustada";
+LUA.EXPRESSAO: "braba";
+MERCURIO.EXPRESSAO: "oculos-escuros";
+~~~
+
+### Fala
+
+A duração é estimada automaticamente pelo número de palavras e pela pontuação. Para definir a duração manualmente, acrescente @ seguido dos segundos.
+
+~~~js
+TERRA.FALA: "Gente, vocês estão malucos!";
+TERRA.FALA: "Isso precisa parar agora!" @2.5;
+~~~
+
+### Pausa
+
+O número representa a duração em segundos. A engine usa a animação pausa da expressão que estiver ativa naquele personagem.
+
+~~~js
+TERRA.PAUSA: 2;
+TERRA.PAUSA: 1.5;
+~~~
+
+### Forma alternativa com parênteses
+
+~~~js
+TERRA.FALA("Essa é uma fala!", "assustada", 2.5);
+TERRA.FALA("Duração automática com a expressão atual.");
+TERRA.PAUSA(1.5);
+TERRA.PAUSA("assustada", 2);
+~~~
+
+### Observações
+
+- A estimativa inicial de fala usa aproximadamente 2,7 palavras por segundo, com um pequeno acréscimo para pontuação.
+- A duração manual é recomendada quando você já sabe quanto tempo a fala dublada terá.
+- Um clipe de fala ou pausa é repetido em loop até completar o tempo do segmento. Se o tempo terminar no meio de uma repetição, a reprodução é cortada naquele ponto.
+- A linguagem aceita comentários iniciados por //.
+- A engine não gera nem adiciona dublagem. O arquivo exportado é somente animação.
+
+## Biblioteca de vídeos
+
+Cada expressão precisa de dois clipes:
+
+- fala.webm — animação do personagem falando.
+- pausa.webm — animação do personagem em silêncio.
+
+Estrutura:
+
+~~~text
+assets/
+└── characters/
+    └── terra/
+        ├── normal/
+        │   ├── fala.webm
+        │   └── pausa.webm
+        └── assustada/
+            ├── fala.webm
+            └── pausa.webm
+~~~
+
+A engine procura primeiro .webm e depois .mp4. Use o mesmo nome de arquivo dentro de cada pasta de expressão.
+
+### Recomendações para os clipes
+
+- Prefira WebM com transparência (canal alfa), para mostrar somente o planetinha sobre o fundo da engine.
+- Mantenha o personagem centralizado e com tamanho consistente entre fala e pausa.
+- Use o mesmo enquadramento e a mesma posição em todas as expressões.
+- Os clipes devem ser curtos e funcionar bem em loop.
+- A engine não utiliza o áudio que eventualmente exista no arquivo de vídeo.
+
+## Personagens e expressões cadastradas
+
+| Personagem | Pasta | Expressões |
+|---|---|---|
+| Terra | terra | normal, assustada |
+| Júpiter | jupiter | normal |
+| Saturno | saturno | normal |
+| Marte | marte | normal |
+| Lua | lua | normal, braba |
+| Sol | sol | normal, brabo |
+| Vênus | venus | normal |
+| Mercúrio | mercurio | normal, interessado, oculos-escuros |
+| Urano | urano | normal |
+| Plutão | plutao | normal, contente |
+
+## Limitações conhecidas da primeira versão
+
+- A primeira versão renderiza um personagem por segmento.
+- O posicionamento dos personagens ainda é central e fixo.
+- A duração automática é uma estimativa; não substitui o ajuste baseado na dublagem.
+- A exportação utiliza MediaRecorder e gera WebM. MP4 poderá ser adicionado em uma etapa futura.
+- Os vídeos reais ainda precisam ser adicionados às pastas correspondentes.
