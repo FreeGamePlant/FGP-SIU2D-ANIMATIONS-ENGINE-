@@ -663,6 +663,83 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
+  function wrapSubtitleText(text, maxWidth) {
+    const words = String(text || '').trim().split(/\\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+
+    words.forEach(function (word) {
+      const candidate = line ? line + ' ' + word : word;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+        return;
+      }
+
+      if (line) lines.push(line);
+      if (ctx.measureText(word).width <= maxWidth) {
+        line = word;
+        return;
+      }
+
+      // Divide palavras excepcionalmente longas sem ultrapassar a área segura.
+      let part = '';
+      Array.from(word).forEach(function (character) {
+        if (part && ctx.measureText(part + character).width > maxWidth) {
+          lines.push(part);
+          part = character;
+        } else {
+          part += character;
+        }
+      });
+      line = part;
+    });
+
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawSubtitle(event) {
+    if (!event || event.type !== 'fala' || !event.text) return;
+
+    const maxWidth = canvas.width - 160;
+    const maxTextHeight = 330;
+    let fontSize = 56;
+    let lines = [];
+
+    // Reduz a fonte automaticamente até todas as linhas caberem.
+    while (fontSize >= 32) {
+      ctx.font = '700 ' + fontSize + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+      lines = wrapSubtitleText(event.text, maxWidth);
+      const lineHeight = Math.round(fontSize * 1.24);
+      if (lines.length * lineHeight <= maxTextHeight) break;
+      fontSize -= 2;
+    }
+
+    const lineHeight = Math.round(fontSize * 1.24);
+    const paddingX = 42;
+    const paddingY = 34;
+    const boxHeight = lines.length * lineHeight + paddingY * 2;
+    const boxWidth = canvas.width - 80;
+    const boxX = 40;
+    const boxY = canvas.height - boxHeight - 100;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+    ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+    ctx.font = '700 ' + fontSize + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+    ctx.shadowBlur = 8;
+
+    lines.forEach(function (line, index) {
+      const y = boxY + paddingY + lineHeight * index + lineHeight / 2;
+      ctx.fillText(line, canvas.width / 2, y, maxWidth);
+    });
+    ctx.restore();
+  }
+
   function drawFrame(event) {
     if (!ctx) return;
 
@@ -697,6 +774,9 @@
       ctx.fillText(event.characterName.toUpperCase(), canvas.width / 2, headerHeight / 2, canvas.width - 100);
       ctx.restore();
     }
+
+    // Legenda da fala no rodapé, com quebra automática e fonte adaptável.
+    drawSubtitle(event);
   }
 
   function findEventAt(time) {
