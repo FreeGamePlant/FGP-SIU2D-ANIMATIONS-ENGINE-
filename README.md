@@ -99,7 +99,7 @@ assets/
             └── pausa.webm
 ~~~
 
-A engine procura primeiro .webm e depois .mp4. Use o mesmo nome de arquivo dentro de cada pasta de expressão.
+A engine procura primeiro .mp4 e depois .webm. Use o mesmo nome de arquivo dentro de cada pasta de expressão. Os vídeos 9:16 ocupam todo o quadro vertical; outros formatos são ajustados sem distorção.
 
 ### Recomendações para os clipes
 
