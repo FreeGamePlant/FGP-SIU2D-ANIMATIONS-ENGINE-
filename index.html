@@ -3,158 +3,101 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="Engine de montagem automática de animações SIU2D da Free Game Plant.">
-  <title>FGP SIU2D Animations Engine</title>
-  <link rel="stylesheet" href="index.css?v=20261214-black-stage">
-  <script src="index.js?v=20261214-mp4-loader-fix-v3" defer></script>
+  <meta name="theme-color" content="#080d19">
+  <meta name="description" content="FGP SIU2D Animations Engine — composição de personagens por imagens, expressões e animação em Canvas.">
+  <title>FGP SIU2D Animations Engine · v2</title>
+  <link rel="stylesheet" href="index.css?v=20261214-image-engine-v2">
+  <script src="js/app.js?v=20261214-image-engine-v2" defer></script>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="FGP SIU2D Engine">
         <span class="brand-mark">FGP</span>
-        <span class="brand-copy">
-          <strong>SIU2D ANIMATIONS ENGINE</strong>
-          <small>FREE GAME PLANT · VIDEO WORKSHOP</small>
-        </span>
+        <span class="brand-copy"><strong>SIU2D ANIMATIONS ENGINE</strong><small>FREE GAME PLANT · IMAGE WORKSHOP</small></span>
       </a>
-      <div class="topbar-status">
-        <span class="status-dot"></span>
-        <span>ENGINE LOCAL</span>
-        <span class="version">v1.0.0</span>
-      </div>
+      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v2.0.0</span></div>
     </header>
 
     <main>
-      <section class="intro">
-        <div>
-          <p class="eyebrow">AUTOMATED ANIMATION WORKFLOW</p>
-          <h1>Transforme roteiro em <span>animação.</span></h1>
-          <p class="intro-copy">Escreva o SIU Script, confira a sequência e renderize um vídeo vertical. A dublagem fica para a sua etapa de edição.</p>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">FGP ANIMATION SYSTEM · NEXT GENERATION</p>
+          <h1>Mais controle. Mais vida.<br><span>Uma camada de cada vez.</span></h1>
+          <p>Monte animações com bases JPG, rostos PNG transparentes e movimentos renderizados diretamente pelo JavaScript.</p>
         </div>
-        <div class="intro-chip"><span>9:16</span><small>FORMATO VERTICAL</small></div>
+        <div class="hero-stats"><strong>2D</strong><span>IMAGE<br>COMPOSITION</span></div>
       </section>
 
-      <section class="workspace">
-        <section class="panel editor-panel" aria-labelledby="editor-title">
-          <div class="panel-heading">
-            <div>
-              <p class="eyebrow">01 / ROTEIRO</p>
-              <h2 id="editor-title">SIU Script</h2>
-            </div>
-            <button class="button button-quiet button-small" id="load-example" type="button">Carregar exemplo</button>
-          </div>
+      <nav class="tabs" aria-label="Áreas da engine">
+        <button class="tab-button active" data-tab="studio" type="button">01 · Animation Studio</button>
+        <button class="tab-button" data-tab="lab" type="button">02 · Position Lab</button>
+        <button class="tab-button" data-tab="library" type="button">03 · Asset Library</button>
+      </nav>
 
-          <div class="editor-toolbar">
-            <span class="language-pill"><span class="language-dot"></span> SIU SCRIPT</span>
-            <span class="editor-hint">Uma instrução por linha</span>
-          </div>
-          <label class="sr-only" for="script-input">Código SIU Script</label>
-          <textarea id="script-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="script-help"></textarea>
-          <div class="editor-footer">
-            <p id="script-help">Use <code>FALA</code>, <code>PAUSA</code> e <code>EXPRESSAO</code>. Duração manual opcional com <code>@2.5</code>.</p>
-            <button class="button button-primary" id="analyze-button" type="button"><span>⌕</span> Analisar roteiro</button>
-          </div>
-          <div class="diagnostics" id="diagnostics" role="status" aria-live="polite">
-            <span class="diagnostic-icon">i</span>
-            <span>Edite o roteiro e clique em “Analisar roteiro”.</span>
-          </div>
-        </section>
+      <section class="tab-panel active" id="tab-studio">
+        <div class="workspace">
+          <section class="panel editor-panel">
+            <div class="panel-heading"><div><p class="eyebrow">SCRIPT EDITOR</p><h2>SIU Script</h2></div><button class="button button-quiet button-small" id="load-example" type="button">Exemplo</button></div>
+            <div class="editor-toolbar"><span class="language-pill">● SIU SCRIPT</span><span class="editor-hint">Uma instrução por linha</span></div>
+            <label class="sr-only" for="script-input">Código SIU Script</label>
+            <textarea id="script-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+            <div class="editor-footer"><p>Comandos: <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code> e <code>OLHAR</code>. Duração opcional: <code>@2.5</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
+            <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Carregando biblioteca de imagens...</span></div>
+          </section>
 
-        <section class="panel preview-panel" aria-labelledby="preview-title">
-          <div class="panel-heading">
-            <div>
-              <p class="eyebrow">02 / VISUALIZAÇÃO</p>
-              <h2 id="preview-title">Prévia da animação</h2>
-            </div>
-            <span class="resolution-pill">SHORT 9:16 · 1080 × 1920</span>
-          </div>
-
-          <div class="preview-layout">
-            <div class="stage-column">
-              <div class="stage-wrap">
-                <canvas id="preview-canvas" width="1080" height="1920" aria-label="Prévia vertical da animação SIU2D"></canvas>
-                <div class="stage-overlay" id="stage-placeholder">
-                  <span class="stage-play-icon">▶</span>
-                  <strong>Prévia SIU2D</strong>
-                  <small>Analise o roteiro para começar</small>
-                </div>
+          <section class="panel preview-panel">
+            <div class="panel-heading"><div><p class="eyebrow">LIVE COMPOSITION</p><h2>Prévia da animação</h2></div><span class="resolution-pill">9:16 · 1080 × 1920</span></div>
+            <div class="preview-layout">
+              <div class="stage-column">
+                <div class="stage-wrap"><canvas id="preview-canvas" width="1080" height="1920" aria-label="Prévia da animação SIU2D"></canvas><div class="stage-overlay" id="stage-placeholder"><span class="stage-play-icon">▶</span><strong>SIU2D IMAGE ENGINE</strong><small>Analise o roteiro para começar</small></div></div>
+                <div class="preview-caption"><span id="current-speaker">AGUARDANDO ROTEIRO</span><span id="current-time">00:00.0 / 00:00.0</span></div>
               </div>
-              <div class="preview-caption">
-                <span id="current-speaker">AGUARDANDO ROTEIRO</span>
-                <span id="current-time">00:00.0 / 00:00.0</span>
+              <div class="preview-side">
+                <div class="transport"><button class="button button-primary" id="play-button" type="button" disabled>▶ Reproduzir</button><button class="button button-secondary" id="stop-button" type="button" disabled>Parar</button></div>
+                <div class="stat-grid"><div class="stat-card"><small>DURAÇÃO</small><strong id="duration-stat">00:00.0</strong></div><div class="stat-card"><small>EVENTOS</small><strong id="commands-stat">0</strong></div></div>
+                <div class="asset-notice" id="asset-notice"><span class="notice-icon">◈</span><div><strong>Carregando imagens</strong><p>Preparando bases e expressões transparentes.</p></div></div>
+                <div class="export-card">
+                  <div class="export-heading"><div><p class="eyebrow">FINAL RENDER</p><h3>Exportar MP4</h3></div><span class="export-icon">↗</span></div>
+                  <p>O Canvas é capturado em 30 FPS e convertido para MP4 H.264. Sem áudio; adicione a dublagem no CapCut.</p>
+                  <button class="button button-export" id="export-button" type="button" disabled>↓ Exportar animação</button>
+                  <div class="export-progress" id="export-progress" hidden><div class="export-progress-status"><span class="export-progress-spinner"></span><small id="export-progress-label">Preparando...</small><strong id="export-progress-percent">0%</strong></div><div class="export-progress-track"><span id="export-progress-bar"></span></div></div>
+                  <small class="export-footnote">Mantenha a aba visível durante a renderização.</small>
+                </div>
               </div>
             </div>
+          </section>
+        </div>
 
-            <div class="preview-side">
-              <div class="transport">
-                <button class="button button-primary transport-main" id="play-button" type="button" disabled><span>▶</span> Reproduzir</button>
-                <button class="button button-secondary" id="stop-button" type="button" disabled>Parar</button>
-              </div>
+        <section class="panel timeline-panel"><div class="panel-heading"><div><p class="eyebrow">SEQUENCE CONTROL</p><h2>Timeline</h2></div><span class="timeline-total" id="timeline-total">0 eventos</span></div><div class="timeline-empty" id="timeline-empty"><span>▤</span><p>A timeline aparecerá depois da análise do roteiro.</p></div><div class="timeline-list" id="timeline-list"></div></section>
+      </section>
 
-              <div class="stat-grid">
-                <div class="stat-card">
-                  <small>DURAÇÃO</small>
-                  <strong id="duration-stat">00:00.0</strong>
-                </div>
-                <div class="stat-card">
-                  <small>COMANDOS</small>
-                  <strong id="commands-stat">0</strong>
-                </div>
-              </div>
-
-              <div class="asset-notice" id="asset-notice">
-                <span class="notice-icon">◈</span>
-                <div><strong>Vídeos reais</strong><p>A prévia e a exportação usam somente os MP4/WebM cadastrados. Expressões sem arquivo ficam pretas.</p></div>
-              </div>
-
-              <div class="export-card">
-                <div class="export-heading">
-                  <div><p class="eyebrow">03 / RENDERIZAÇÃO</p><h3>Exportar animação</h3></div>
-                  <span class="export-icon">↗</span>
-                </div>
-                <p>Gera um Short 9:16 com o nome do personagem no topo. Sem dublagem e sem áudio.</p>
-                <button class="button button-export" id="export-button" type="button" disabled><span>⬇</span> Exportar SIU2D Animation</button>
-                <div class="export-progress" id="export-progress" hidden>
-                  <div class="export-progress-status"><span class="export-progress-spinner" aria-hidden="true"></span><small id="export-progress-label">Preparando exportação...</small><strong id="export-progress-percent">0%</strong></div>
-                  <div class="export-progress-track" id="export-progress-track" role="progressbar" aria-label="Progresso da exportação" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="export-progress-bar"></span></div>
-                </div>
-                <small class="export-footnote">A engine grava a animação e finaliza um MP4 H.264 com duração verificada. Mantenha esta aba visível durante a renderização.</small>
-              </div>
+      <section class="tab-panel" id="tab-lab">
+        <section class="panel lab-panel">
+          <div class="panel-heading"><div><p class="eyebrow">CHARACTER CALIBRATION</p><h2>Position Lab</h2></div><span class="resolution-pill">AJUSTES LOCAIS</span></div>
+          <p class="section-copy">Ajuste a posição e o tamanho de cada rosto sobre a base real do planeta. Cada personagem e expressão pode ter seu próprio mapa.</p>
+          <div class="lab-layout">
+            <div class="lab-stage-wrap"><canvas id="lab-canvas" width="700" height="700" aria-label="Prévia de calibração"></canvas></div>
+            <div class="lab-controls">
+              <label>Personagem<select id="lab-character"></select></label>
+              <label>Expressão<select id="lab-expression"></select></label>
+              <div class="range-control"><div><label for="lab-x">Posição X</label><output id="lab-x-value">50%</output></div><input id="lab-x" type="range" min="0" max="100" value="50"></div>
+              <div class="range-control"><div><label for="lab-y">Posição Y</label><output id="lab-y-value">45%</output></div><input id="lab-y" type="range" min="0" max="100" value="45"></div>
+              <div class="range-control"><div><label for="lab-scale">Zoom do rosto</label><output id="lab-scale-value">48%</output></div><input id="lab-scale" type="range" min="10" max="100" value="48"></div>
+              <label>Orientação<select id="lab-facing"><option value="right">Virado para direita</option><option value="left">Virado para esquerda</option></select></label>
+              <div class="lab-actions"><button class="button button-primary" id="lab-reset" type="button">Restaurar expressão</button><button class="button button-secondary" id="lab-export" type="button">Exportar mapa JSON</button></div>
+              <p class="lab-save-note" id="lab-save-note">Os ajustes são salvos automaticamente neste navegador. Exporte o JSON para guardar ou compartilhar.</p>
             </div>
           </div>
         </section>
       </section>
 
-      <section class="panel timeline-panel" aria-labelledby="timeline-title">
-        <div class="panel-heading">
-          <div><p class="eyebrow">04 / MONTAGEM</p><h2 id="timeline-title">Timeline automática</h2></div>
-          <span class="timeline-total" id="timeline-total">0 segmentos</span>
-        </div>
-        <div class="timeline-empty" id="timeline-empty">
-          <span>▤</span>
-          <p>A timeline aparecerá aqui depois da análise do roteiro.</p>
-        </div>
-        <div class="timeline-list" id="timeline-list"></div>
-      </section>
-
-      <section class="panel reference-panel" aria-labelledby="reference-title">
-        <div class="panel-heading">
-          <div><p class="eyebrow">05 / BIBLIOTECA</p><h2 id="reference-title">Personagens e expressões</h2></div>
-          <span class="library-count" id="library-count">11 personagens cadastrados</span>
-        </div>
-        <div class="character-grid" id="character-grid"></div>
-        <p class="reference-note">Cada expressão possui dois arquivos: <code>fala.mp4</code> e <code>pausa.mp4</code> (com fallback para WebM). O nome do personagem é incluído na prévia e no vídeo exportado.</p>
+      <section class="tab-panel" id="tab-library">
+        <section class="panel library-panel"><div class="panel-heading"><div><p class="eyebrow">ASSET CATALOG</p><h2>Biblioteca de personagens</h2></div><span class="library-count" id="library-count">0 personagens</span></div><div class="character-grid" id="character-grid"></div><div class="library-note"><strong>Estrutura:</strong> bases em <code>assets/characters/</code> e expressões em <code>assets/expressions/</code>. Os vídeos antigos foram preservados em <code>assets/legacy-video/</code>.</div></section>
       </section>
     </main>
 
-    <footer class="footer">
-      <span>FGP · FREE GAME PLANT</span>
-      <span>SIU2D ANIMATIONS ENGINE — UMA FERRAMENTA EM CONSTRUÇÃO</span>
-    </footer>
+    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v2.0.0</span></footer>
   </div>
-
-  <video id="source-video" playsinline muted preload="auto" hidden></video>
 </body>
 </html>

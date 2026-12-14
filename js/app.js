@@ -1,0 +1,774 @@
+/* FGP SIU2D Animations Engine v2.0.0 — image layers + Canvas renderer */
+(function () {
+  'use strict';
+
+  const MANIFEST_URL = 'assets/manifest.json';
+  const STORAGE_SCRIPT = 'fgp-siu2d-script-v2';
+  const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v2';
+  const W = 1080;
+  const H = 1920;
+  const FPS = 30;
+  const $ = function (id) { return document.getElementById(id); };
+  const canvas = $('preview-canvas');
+  const ctx = canvas.getContext('2d');
+  const labCanvas = $('lab-canvas');
+  const labCtx = labCanvas.getContext('2d');
+
+  const state = {
+    manifest: null, characters: [], byToken: Object.create(null),
+    events: [], totalDuration: 0, playing: false, exporting: false,
+    startTime: 0, rafId: 0, activeEventId: null, currentEvent: null,
+    imageCache: Object.create(null), missingAssets: [],
+    positions: Object.create(null), labCharacter: 'terra', labExpression: 'normal',
+    recorder: null, recorderChunks: [], exportStream: null,
+    exportCancelled: false, exportStopTimer: 0, mediabunnyPromise: null
+  };
+
+  function normalizeToken(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  function normalizeExpression(value) {
+    const token = normalizeToken(value);
+    const aliases = {
+      NORMAL: 'normal', ASSUSTADO: 'assustado', ASSUSTADA: 'assustada',
+      BRABA: 'braba', BRABO: 'brabo', IRRITADA: 'irritada', IRRITADO: 'irritado',
+      INTERESSADO: 'interessado', INTERESSADA: 'interessado',
+      OCULOS: 'oculos-escuros', OCULOSPRETOS: 'oculos-escuros',
+      OCULOSDESOL: 'oculos-escuros', OCULOSESCUROS: 'oculos-escuros',
+      CONTENTE: 'contente'
+    };
+    return aliases[token] || String(value || '').trim().toLowerCase().replace(/\s+/g, '-');
+  }
+
+  function getCharacter(token) {
+    const normalized = normalizeToken(token);
+    const aliases = { PLUTO: 'PLUTAO', MERCURY: 'MERCURIO', JUPITER: 'JUPITER' };
+    return state.byToken[aliases[normalized] || normalized] || null;
+  }
+
+  function resolveExpression(character, expression) {
+    if (!character) return undefined;
+    let ref = character.expressions[expression];
+    if (ref === undefined) {
+      const alias = {
+        assustada: 'assustado', assustado: 'assustada',
+        braba: 'irritada', irritada: 'braba',
+        brabo: 'irritado', irritado: 'brabo'
+      }[expression];
+      if (alias) ref = character.expressions[alias];
+    }
+    if (ref === undefined) return undefined;
+    if (ref === null) return null;
+    if (typeof ref === 'string' && ref.indexOf('shared:') === 0) {
+      return state.manifest.sharedExpressions[ref.slice(7)] || null;
+    }
+    return ref;
+  }
+
+  function stripComment(line) {
+    let quote = '';
+    let escaped = false;
+    for (let i = 0; i < line.length - 1; i += 1) {
+      const c = line[i];
+      if (escaped) { escaped = false; continue; }
+      if (c === '\\') { escaped = true; continue; }
+      if (quote) { if (c === quote) quote = ''; continue; }
+      if (c === '"' || c === "'") { quote = c; continue; }
+      if (c === '/' && line[i + 1] === '/') return line.slice(0, i);
+    }
+    return line;
+  }
+
+  function readString(raw) {
+    const value = String(raw || '').trim();
+    if (value.length < 2) return null;
+    const quote = value[0];
+    if ((quote !== '"' && quote !== "'") || value[value.length - 1] !== quote) return null;
+    return value.slice(1, -1).replace(/\\n/g, '\n').replace(/\\r/g, '\r')
+      .replace(/\\t/g, '\t').replace(/\\(["'\\])/g, '$1');
+  }
+
+  function parseDuration(raw) {
+    if (raw === undefined || raw === null) return null;
+    const n = Number(String(raw).trim().replace(',', '.'));
+    return Number.isFinite(n) && n > 0 && n <= 600 ? n : null;
+  }
+
+  function estimateSpeechDuration(text) {
+    const words = String(text).trim().match(/\S+/g) || [];
+    const punctuation = (String(text).match(/[,.!?;:…]/g) || []).length;
+    return Math.max(0.75, Math.min(30, words.length / 2.7 + punctuation * 0.12));
+  }
+
+  function parseScript(source) {
+    const events = [];
+    const errors = [];
+    const expressions = Object.create(null);
+    const facings = Object.create(null);
+    state.characters.forEach(function (c) { expressions[c.id] = 'normal'; facings[c.id] = 'right'; });
+
+    function addEvent(character, type, expression, duration, text, facing, lineNumber) {
+      events.push({
+        id: events.length, characterId: character.id, characterName: character.name,
+        type: type, expression: expression, duration: duration,
+        text: text || '', facing: facing || 'right', lineNumber: lineNumber,
+        startTime: 0, endTime: 0
+      });
+    }
+
+    String(source || '').split(/\r?\n/).forEach(function (original, index) {
+      let line = stripComment(original).trim();
+      if (!line) return;
+      line = line.replace(/[;,]\s*$/, '').trim();
+      const match = line.match(/^([A-ZÀ-Ü_]+)\s*\.\s*([A-ZÀ-Ü_]+)\s*:\s*(.*?)\s*$/i);
+      if (!match) { errors.push('Linha ' + (index + 1) + ': comando não reconhecido.'); return; }
+      const character = getCharacter(match[1]);
+      if (!character) { errors.push('Linha ' + (index + 1) + ': personagem "' + match[1] + '" não cadastrado.'); return; }
+      const command = normalizeToken(match[2]);
+      const raw = match[3].trim();
+
+      if (command === 'EXPRESSAO') {
+        const value = readString(raw) || raw;
+        const expression = normalizeExpression(value);
+        if (resolveExpression(character, expression) === undefined) {
+          errors.push('Linha ' + (index + 1) + ': expressão "' + expression + '" não cadastrada para ' + character.name + '.');
+          return;
+        }
+        expressions[character.id] = expression;
+        return;
+      }
+
+      if (command === 'OLHAR') {
+        const direction = normalizeToken(readString(raw) || raw);
+        if (direction !== 'ESQUERDA' && direction !== 'DIREITA') {
+          errors.push('Linha ' + (index + 1) + ': OLHAR aceita "esquerda" ou "direita".');
+          return;
+        }
+        facings[character.id] = direction.toLowerCase();
+        return;
+      }
+
+      if (command === 'FALA') {
+        const speech = raw.match(/^("(?:\\.|[^"])*"|'(?:\\.|[^'])*')(?:\s*@\s*(\d+(?:[.,]\d+)?))?$/);
+        if (!speech) { errors.push('Linha ' + (index + 1) + ': use TERRA.FALA: "Olá!" @2.5;'); return; }
+        const text = readString(speech[1]);
+        if (!String(text || '').trim()) { errors.push('Linha ' + (index + 1) + ': fala vazia.'); return; }
+        const duration = speech[2] ? parseDuration(speech[2]) : estimateSpeechDuration(text);
+        if (!duration) { errors.push('Linha ' + (index + 1) + ': duração inválida.'); return; }
+        addEvent(character, 'fala', expressions[character.id], duration, text, facings[character.id], index + 1);
+        return;
+      }
+
+      if (command === 'PAUSA') {
+        const duration = parseDuration(raw);
+        if (!duration) { errors.push('Linha ' + (index + 1) + ': PAUSA precisa de uma duração, por exemplo 1.5.'); return; }
+        addEvent(character, 'pausa', expressions[character.id], duration, '', facings[character.id], index + 1);
+        return;
+      }
+
+      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO ou OLHAR.');
+    });
+
+    let cursor = 0;
+    events.forEach(function (event) { event.startTime = cursor; cursor += event.duration; event.endTime = cursor; });
+    return { events: events, errors: errors, totalDuration: cursor };
+  }
+
+  function formatTime(seconds) {
+    const safe = Math.max(0, Number(seconds) || 0);
+    const minutes = Math.floor(safe / 60);
+    return String(minutes).padStart(2, '0') + ':' + (safe - minutes * 60).toFixed(1).padStart(4, '0');
+  }
+
+  function formatLabel(value) {
+    return String(value || '').split('-').map(function (part) {
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    }).join(' ');
+  }
+
+  function setDiagnostics(message, type) {
+    const node = $('diagnostics');
+    node.className = 'diagnostics ' + (type || 'info');
+    node.replaceChildren();
+    const icon = document.createElement('span');
+    icon.className = 'diagnostic-icon';
+    icon.textContent = type === 'error' ? '!' : type === 'success' ? '✓' : 'i';
+    const text = document.createElement('span');
+    text.textContent = message;
+    node.append(icon, text);
+  }
+
+  function loadImage(src) {
+    if (!src) return Promise.resolve(null);
+    if (state.imageCache[src]) return state.imageCache[src];
+    state.imageCache[src] = new Promise(function (resolve) {
+      const image = new Image();
+      image.onload = function () { resolve(image); };
+      image.onerror = function () { state.missingAssets.push(src); resolve(null); };
+      image.src = src;
+    });
+    return state.imageCache[src];
+  }
+
+  function collectImagePaths() {
+    const paths = [];
+    state.characters.forEach(function (character) {
+      paths.push(character.base);
+      Object.keys(character.expressions).forEach(function (key) {
+        const face = resolveExpression(character, key);
+        if (face) { paths.push(face.talk); paths.push(face.pause); }
+      });
+    });
+    Object.keys(state.manifest.sharedExpressions).forEach(function (key) {
+      const face = state.manifest.sharedExpressions[key];
+      paths.push(face.talk, face.pause);
+    });
+    return Array.from(new Set(paths.filter(Boolean)));
+  }
+
+  async function preloadLibrary() {
+    const paths = collectImagePaths();
+    let loaded = 0;
+    await Promise.all(paths.map(async function (path) {
+      const image = await loadImage(path);
+      if (image) loaded += 1;
+    }));
+    const missing = state.missingAssets.length;
+    $('asset-notice').classList.toggle('assets-loaded', missing === 0);
+    $('asset-notice').querySelector('strong').textContent = missing ? 'Biblioteca com arquivos ausentes' : 'Biblioteca de imagens pronta';
+    $('asset-notice').querySelector('p').textContent = loaded + ' imagens carregadas' + (missing ? ' · ' + missing + ' arquivo(s) não encontrado(s).' : ' · JPG e PNG transparentes preparados.');
+    return { loaded: loaded, missing: missing, total: paths.length };
+  }
+
+  function getPosition(character, expression) {
+    const saved = state.positions[character.id] && state.positions[character.id][expression];
+    const defaults = character.calibration || { x: 0.5, y: 0.45, scale: 0.48 };
+    return saved || { x: defaults.x, y: defaults.y, scale: defaults.scale, facing: 'right' };
+  }
+
+  function savePositions() {
+    try { localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(state.positions)); } catch (error) {}
+  }
+
+  function drawBackground(context, width, height) {
+    context.fillStyle = '#03060d';
+    context.fillRect(0, 0, width, height);
+    for (let i = 0; i < 78; i += 1) {
+      const x = (i * 173 + 37) % width;
+      const y = (i * 293 + 71) % height;
+      const radius = (i % 4 === 0) ? 2 : 1;
+      context.fillStyle = i % 5 === 0 ? 'rgba(170,190,255,.48)' : 'rgba(210,220,245,.28)';
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  function drawFace(context, character, expression, type, baseX, baseY, baseSize, time, facing, labMode) {
+    const face = resolveExpression(character, expression);
+    if (!face) return;
+    const open = type === 'fala' && (Math.sin(time * Math.PI * 2 * 4.6) > -0.12);
+    const path = open ? face.talk : face.pause;
+    const image = state.imageCache[path] && state.imageCache[path].then ? null : state.imageCache[path];
+    if (!image || !image.complete || !image.naturalWidth) return;
+    const position = getPosition(character, expression);
+    const width = baseSize * position.scale;
+    const height = width * (image.naturalHeight / image.naturalWidth);
+    const centerX = baseX + position.x * baseSize + (labMode ? 0 : Math.sin(time * 2.4) * 1.8);
+    const centerY = baseY + position.y * baseSize + (labMode ? 0 : Math.sin(time * 3.1) * 1.6);
+    context.save();
+    context.translate(centerX, centerY);
+    if ((facing || position.facing) === 'left') context.scale(-1, 1);
+    context.drawImage(image, -width / 2, -height / 2, width, height);
+    context.restore();
+  }
+
+  function drawSubtitle(event) {
+    if (!event || event.type !== 'fala' || !event.text) return;
+    const maxWidth = W - 150;
+    let fontSize = 55;
+    let lines = [];
+    while (fontSize >= 30) {
+      ctx.font = '700 ' + fontSize + 'px system-ui, sans-serif';
+      lines = [];
+      let line = '';
+      String(event.text).trim().split(/\s+/).forEach(function (word) {
+        const candidate = line ? line + ' ' + word : word;
+        if (ctx.measureText(candidate).width <= maxWidth) line = candidate;
+        else { if (line) lines.push(line); line = word; }
+      });
+      if (line) lines.push(line);
+      if (lines.length * fontSize * 1.2 <= 320) break;
+      fontSize -= 2;
+    }
+    const lineHeight = Math.round(fontSize * 1.22);
+    const boxHeight = lines.length * lineHeight + 54;
+    const boxY = H - boxHeight - 100;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.76)';
+    ctx.fillRect(38, boxY, W - 76, boxHeight);
+    ctx.font = '700 ' + fontSize + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 8;
+    lines.forEach(function (line, i) { ctx.fillText(line, W / 2, boxY + 27 + lineHeight * (i + 0.5), maxWidth); });
+    ctx.restore();
+  }
+
+  function drawFrame(event, elapsed) {
+    drawBackground(ctx, W, H);
+    if (!event) return;
+    const character = state.characters.find(function (c) { return c.id === event.characterId; });
+    if (!character) return;
+    const base = state.imageCache[character.base];
+    const baseSize = 850;
+    const baseX = (W - baseSize) / 2;
+    const baseY = 425 + Math.sin(elapsed * 2.1) * 11;
+    if (base && base.complete && base.naturalWidth) {
+      ctx.drawImage(base, baseX, baseY, baseSize, baseSize);
+    } else {
+      ctx.fillStyle = character.color; ctx.beginPath(); ctx.arc(W / 2, baseY + baseSize / 2, 280, 0, Math.PI * 2); ctx.fill();
+    }
+    drawFace(ctx, character, event.expression, event.type, baseX, baseY, baseSize, elapsed, event.facing, false);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, 126);
+    ctx.font = '800 58px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 10;
+    ctx.fillText(character.name.toUpperCase(), W / 2, 63, W - 90);
+    ctx.restore();
+    drawSubtitle(event);
+  }
+
+  function renderLab() {
+    if (!state.manifest) return;
+    const character = state.characters.find(function (c) { return c.id === state.labCharacter; }) || state.characters[0];
+    const expression = state.labExpression;
+    const base = state.imageCache[character.base];
+    const size = 500;
+    const x = (labCanvas.width - size) / 2;
+    const y = (labCanvas.height - size) / 2;
+    drawBackground(labCtx, labCanvas.width, labCanvas.height);
+    if (base && base.complete && base.naturalWidth) labCtx.drawImage(base, x, y, size, size);
+    drawFace(labCtx, character, expression, 'pausa', x, y, size, 0, $('lab-facing').value, true);
+    labCtx.save();
+    labCtx.strokeStyle = 'rgba(170,160,255,.55)'; labCtx.lineWidth = 2;
+    labCtx.strokeRect(x, y, size, size);
+    labCtx.beginPath(); labCtx.moveTo(x + size / 2, y); labCtx.lineTo(x + size / 2, y + size);
+    labCtx.moveTo(x, y + size / 2); labCtx.lineTo(x + size, y + size / 2); labCtx.stroke();
+    labCtx.restore();
+  }
+
+  function getLabPosition() {
+    const character = state.characters.find(function (c) { return c.id === state.labCharacter; });
+    return getPosition(character, state.labExpression);
+  }
+
+  function updateLabControls() {
+    const p = getLabPosition();
+    $('lab-x').value = Math.round(p.x * 100);
+    $('lab-y').value = Math.round(p.y * 100);
+    $('lab-scale').value = Math.round(p.scale * 100);
+    $('lab-x-value').textContent = $('lab-x').value + '%';
+    $('lab-y-value').textContent = $('lab-y').value + '%';
+    $('lab-scale-value').textContent = $('lab-scale').value + '%';
+    $('lab-facing').value = p.facing || 'right';
+  }
+
+  function populateLabExpressions() {
+    const character = state.characters.find(function (c) { return c.id === state.labCharacter; });
+    const select = $('lab-expression');
+    select.replaceChildren();
+    Object.keys(character.expressions).forEach(function (key) {
+      const option = document.createElement('option');
+      option.value = key; option.textContent = formatLabel(key);
+      select.append(option);
+    });
+    if (!character.expressions[state.labExpression]) state.labExpression = Object.keys(character.expressions)[0];
+    select.value = state.labExpression;
+    updateLabControls();
+    renderLab();
+  }
+
+  function renderCharacterLibrary() {
+    const grid = $('character-grid');
+    grid.replaceChildren();
+    $('library-count').textContent = state.characters.length + ' personagens';
+    state.characters.forEach(function (character) {
+      const card = document.createElement('article'); card.className = 'character-card';
+      const thumb = document.createElement('div'); thumb.className = 'character-thumb';
+      const image = document.createElement('img'); image.src = character.base; image.alt = 'Base de ' + character.name;
+      thumb.append(image);
+      const heading = document.createElement('div'); heading.className = 'character-card-heading';
+      const dot = document.createElement('span'); dot.className = 'planet-dot'; dot.style.background = character.color;
+      const name = document.createElement('strong'); name.textContent = character.name;
+      heading.append(dot, name);
+      const tags = document.createElement('div'); tags.className = 'expression-tags';
+      Object.keys(character.expressions).forEach(function (expression) {
+        const tag = document.createElement('span'); tag.className = 'expression-tag'; tag.textContent = formatLabel(expression); tags.append(tag);
+      });
+      card.append(thumb, heading, tags); grid.append(card);
+    });
+  }
+
+  function renderTimeline() {
+    const list = $('timeline-list'); list.replaceChildren();
+    $('timeline-empty').hidden = state.events.length > 0;
+    $('timeline-total').textContent = state.events.length + ' eventos';
+    state.events.forEach(function (event, index) {
+      const item = document.createElement('article');
+      item.className = 'timeline-item'; item.dataset.eventId = String(event.id);
+      const marker = document.createElement('span'); marker.className = 'timeline-marker ' + event.type; marker.textContent = String(index + 1).padStart(2, '0');
+      const content = document.createElement('div'); content.className = 'timeline-content';
+      const top = document.createElement('div'); top.className = 'timeline-content-top';
+      const title = document.createElement('strong'); title.textContent = event.characterName + ' · ' + (event.type === 'fala' ? 'Fala' : 'Pausa');
+      const timing = document.createElement('span'); timing.textContent = event.duration.toFixed(2).replace('.', ',') + ' s';
+      top.append(title, timing);
+      const detail = document.createElement('p'); detail.textContent = event.type === 'fala' ? event.text : 'Silêncio · ' + formatLabel(event.expression);
+      const meta = document.createElement('small'); meta.textContent = formatLabel(event.expression) + ' · ' + formatTime(event.startTime) + ' → ' + formatTime(event.endTime);
+      content.append(top, detail, meta);
+      const bar = document.createElement('div'); bar.className = 'timeline-bar';
+      const fill = document.createElement('span'); fill.className = event.type;
+      fill.style.width = Math.max(2, event.duration / Math.max(0.01, state.totalDuration) * 100) + '%'; bar.append(fill);
+      item.append(marker, content, bar); list.append(item);
+    });
+  }
+
+  function setActiveEvent(event) {
+    state.currentEvent = event;
+    state.activeEventId = event ? event.id : null;
+    if (!event) { $('current-speaker').textContent = 'AGUARDANDO ROTEIRO'; return; }
+    $('current-speaker').textContent = event.characterName.toUpperCase() + ' · ' + formatLabel(event.expression).toUpperCase() + ' · ' + event.type.toUpperCase();
+    document.querySelectorAll('.timeline-item').forEach(function (node) {
+      node.classList.toggle('active', Number(node.dataset.eventId) === event.id);
+    });
+  }
+
+  function updateStats() {
+    $('duration-stat').textContent = formatTime(state.totalDuration);
+    $('commands-stat').textContent = String(state.events.length);
+    $('current-time').textContent = '00:00.0 / ' + formatTime(state.totalDuration);
+  }
+
+  function analyzeScript() {
+    stopPlayback(false);
+    const result = parseScript($('script-input').value);
+    if (result.errors.length) {
+      state.events = []; state.totalDuration = 0; renderTimeline(); updateStats();
+      $('play-button').disabled = true; $('stop-button').disabled = true; $('export-button').disabled = true;
+      setDiagnostics(result.errors[0] + (result.errors.length > 1 ? ' (+' + (result.errors.length - 1) + ' erro(s))' : ''), 'error');
+      drawFrame(null, 0); return false;
+    }
+    if (!result.events.length) {
+      state.events = []; state.totalDuration = 0; renderTimeline(); updateStats();
+      $('play-button').disabled = true; $('export-button').disabled = true;
+      setDiagnostics('Nenhum comando de animação encontrado.', 'error'); drawFrame(null, 0); return false;
+    }
+    state.events = result.events; state.totalDuration = result.totalDuration;
+    renderTimeline(); updateStats();
+    $('stage-placeholder').classList.add('hidden');
+    setActiveEvent(state.events[0]); drawFrame(state.events[0], 0);
+    $('play-button').disabled = false; $('export-button').disabled = false;
+    const missingUsed = [];
+    state.events.forEach(function (event) {
+      const c = state.characters.find(function (item) { return item.id === event.characterId; });
+      if (!state.imageCache[c.base]) missingUsed.push(c.base);
+      const face = resolveExpression(c, event.expression);
+      if (face && (!state.imageCache[face.talk] || !state.imageCache[face.pause])) missingUsed.push(face.talk);
+    });
+    if (missingUsed.length) setDiagnostics('Roteiro analisado, mas há imagens ausentes. Confira os caminhos na biblioteca.', 'error');
+    else setDiagnostics(state.events.length + ' evento(s) preparado(s). Bases e expressões estão prontas para composição.', 'success');
+    return true;
+  }
+
+  function findEventAt(time) {
+    let low = 0, high = state.events.length - 1;
+    while (low <= high) {
+      const mid = (low + high) >> 1;
+      const event = state.events[mid];
+      if (time < event.startTime) high = mid - 1;
+      else if (time >= event.endTime) low = mid + 1;
+      else return event;
+    }
+    return state.events[state.events.length - 1] || null;
+  }
+
+  function renderPlaybackAt(elapsed) {
+    const safe = Math.min(Math.max(0, elapsed), state.totalDuration);
+    const event = findEventAt(safe);
+    if (event && event.id !== state.activeEventId) setActiveEvent(event);
+    drawFrame(event, safe);
+    $('current-time').textContent = formatTime(safe) + ' / ' + formatTime(state.totalDuration);
+    if (state.exporting) {
+      const pct = Math.floor(Math.min(100, safe / Math.max(.01, state.totalDuration) * 100));
+      $('export-progress-bar').style.width = pct + '%';
+      $('export-progress-percent').textContent = pct + '%';
+      $('export-progress-label').textContent = 'Renderizando ' + formatTime(safe) + ' / ' + formatTime(state.totalDuration);
+    }
+    if (safe >= state.totalDuration) finishPlayback();
+  }
+
+  function playbackLoop(timestamp) {
+    if (!state.playing) return;
+    renderPlaybackAt((timestamp - state.startTime) / 1000);
+    if (state.playing) state.rafId = requestAnimationFrame(playbackLoop);
+  }
+
+  function finishPlayback() {
+    if (!state.playing) return;
+    state.playing = false;
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = 0;
+    $('play-button').disabled = false; $('stop-button').disabled = true;
+    if (state.exporting && state.recorder && state.recorder.state !== 'inactive') {
+      state.exportStopTimer = setTimeout(function () {
+        if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
+      }, 450);
+    }
+  }
+
+  function playFromStart() {
+    if (!state.events.length || state.playing) return;
+    state.playing = true; state.startTime = performance.now(); state.activeEventId = null;
+    $('stage-placeholder').classList.add('hidden');
+    $('play-button').disabled = true; $('stop-button').disabled = false;
+    state.rafId = requestAnimationFrame(playbackLoop);
+  }
+
+  function stopPlayback(cancelExport) {
+    if (state.playing) {
+      state.playing = false;
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+      state.rafId = 0;
+      $('play-button').disabled = !state.events.length;
+      $('stop-button').disabled = true;
+    }
+    if (cancelExport !== false && state.exporting && state.recorder && state.recorder.state !== 'inactive') {
+      state.exportCancelled = true;
+      if (state.exportStopTimer) clearTimeout(state.exportStopTimer);
+      state.exportStopTimer = 0;
+      state.recorder.stop();
+    }
+  }
+
+  async function convertWebMToMP4(blob) {
+    if (!state.mediabunnyPromise) {
+      state.mediabunnyPromise = import('https://esm.sh/mediabunny@1.66.7').catch(function (error) {
+        state.mediabunnyPromise = null;
+        throw new Error('Não foi possível carregar o conversor MP4: ' + error.message);
+      });
+    }
+    const media = await state.mediabunnyPromise;
+    const input = new media.Input({ source: new media.BlobSource(blob), formats: media.ALL_FORMATS });
+    const target = new media.BufferTarget();
+    const output = new media.Output({ format: new media.Mp4OutputFormat({ fastStart: 'in-memory' }), target: target });
+    const conversion = await media.Conversion.init({
+      input: input, output: output,
+      video: { codec: 'avc', quality: new media.Quality({ bitrate: 8000000 }) },
+      audio: { discard: true }
+    });
+    if (!conversion.isValid) throw new Error('O navegador não conseguiu preparar a conversão H.264.');
+    conversion.onProgress = function (progress) {
+      const pct = Math.floor(Math.max(0, Math.min(1, progress)) * 100);
+      $('export-progress-bar').style.width = pct + '%';
+      $('export-progress-percent').textContent = pct + '%';
+      $('export-progress-label').textContent = 'Finalizando MP4...';
+    };
+    await conversion.execute();
+    if (!target.buffer || !target.buffer.byteLength) throw new Error('O conversor não produziu dados.');
+    const mp4 = new Blob([target.buffer], { type: 'video/mp4' });
+    const verify = new media.Input({ source: new media.BlobSource(mp4), formats: media.ALL_FORMATS });
+    const duration = await verify.computeDuration();
+    const tolerance = Math.max(1.5, state.totalDuration * .015);
+    if (!Number.isFinite(duration) || duration < state.totalDuration - tolerance) {
+      throw new Error('A duração verificada (' + Number(duration).toFixed(2) + ' s) ficou menor que a duração esperada. Download bloqueado.');
+    }
+    return { blob: mp4, duration: duration };
+  }
+
+  function exportAnimation() {
+    if (!state.events.length || state.exporting) return;
+    if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+      setDiagnostics('Este navegador não oferece captura de Canvas/MediaRecorder. Atualize o Chrome ou Edge.', 'error'); return;
+    }
+    const mimeTypes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const mimeType = mimeTypes.find(function (type) { return MediaRecorder.isTypeSupported(type); });
+    if (!mimeType) { setDiagnostics('Não há um formato WebM compatível neste navegador.', 'error'); return; }
+
+    let stream;
+    try {
+      stream = canvas.captureStream(FPS);
+      state.exportStream = stream;
+      state.recorderChunks = [];
+      state.recorder = new MediaRecorder(stream, { mimeType: mimeType, videoBitsPerSecond: 8000000 });
+    } catch (error) {
+      if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
+      setDiagnostics('Não foi possível iniciar a captura: ' + error.message, 'error'); return;
+    }
+
+    state.exporting = true; state.exportCancelled = false;
+    $('export-button').disabled = true; $('play-button').disabled = true;
+    $('export-progress').hidden = false;
+    $('export-progress-label').textContent = 'Renderizando Canvas...';
+    $('export-progress-percent').textContent = '0%'; $('export-progress-bar').style.width = '0%';
+    state.recorder.ondataavailable = function (event) {
+      if (event.data && event.data.size) state.recorderChunks.push(event.data);
+    };
+    state.recorder.onerror = function () { setDiagnostics('Falha durante a captura temporária.', 'error'); };
+    state.recorder.onstop = async function () {
+      const cancelled = state.exportCancelled;
+      const recording = new Blob(state.recorderChunks, { type: mimeType });
+      if (state.exportStream) state.exportStream.getTracks().forEach(function (track) { track.stop(); });
+      state.exportStream = null; state.recorderChunks = [];
+      if (state.exportStopTimer) clearTimeout(state.exportStopTimer);
+      state.exportStopTimer = 0;
+      if (cancelled) {
+        state.exporting = false; $('export-button').disabled = false; $('export-progress').hidden = true;
+        setDiagnostics('Exportação interrompida. Nenhum arquivo parcial foi baixado.', 'info'); return;
+      }
+      try {
+        if (!recording.size) throw new Error('A gravação temporária ficou vazia.');
+        setDiagnostics('Renderização concluída. Convertendo e verificando o MP4...', 'info');
+        $('export-progress-label').textContent = 'Convertendo para MP4 H.264...';
+        const result = await convertWebMToMP4(recording);
+        const url = URL.createObjectURL(result.blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'FGP-SIU2D-' + new Date().toISOString().replace(/[:.]/g, '-') + '.mp4';
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        setDiagnostics('MP4 concluído e validado: ' + formatTime(result.duration) + '.', 'success');
+      } catch (error) {
+        setDiagnostics('Falha ao finalizar MP4: ' + error.message, 'error');
+      } finally {
+        state.exporting = false; state.recorder = null;
+        $('export-button').disabled = false; $('play-button').disabled = !state.events.length;
+        $('export-progress').hidden = true;
+      }
+    };
+    state.recorder.start(250);
+    playFromStart();
+  }
+
+  function setLabCharacter(id) {
+    state.labCharacter = id;
+    const character = state.characters.find(function (c) { return c.id === id; });
+    state.labExpression = Object.keys(character.expressions)[0] || 'normal';
+    populateLabExpressions();
+  }
+
+  function updateLabFromSliders() {
+    const character = state.characters.find(function (c) { return c.id === state.labCharacter; });
+    if (!state.positions[character.id]) state.positions[character.id] = Object.create(null);
+    state.positions[character.id][state.labExpression] = {
+      x: Number($('lab-x').value) / 100,
+      y: Number($('lab-y').value) / 100,
+      scale: Number($('lab-scale').value) / 100,
+      facing: $('lab-facing').value
+    };
+    savePositions();
+    updateLabControls();
+    renderLab();
+    if (!state.playing && state.currentEvent) drawFrame(state.currentEvent, 0);
+    $('lab-save-note').textContent = 'Ajuste salvo automaticamente para ' + character.name + ' · ' + formatLabel(state.labExpression) + '.';
+  }
+
+  function downloadText(filename, content, type) {
+    const blob = new Blob([content], { type: type || 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a'); link.href = url; link.download = filename;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  }
+
+  function bindEvents() {
+    $('analyze-button').addEventListener('click', analyzeScript);
+    $('load-example').addEventListener('click', function () {
+      $('script-input').value = [
+        '// Expressões persistem até serem alteradas.',
+        'TERRA.EXPRESSAO: "normal";',
+        'TERRA.FALA: "Olá, Sistema Solar!" @2.5;',
+        'TERRA.PAUSA: 0.8;',
+        'JUPITER.FALA: "KKKKKK! O que está acontecendo?" @2.5;',
+        'SATURNO.EXPRESSAO: "normal";',
+        'SATURNO.FALA: "Tenho uma proposta." @2;',
+        'MERCURIO.EXPRESSAO: "oculos-escuros";',
+        'MERCURIO.FALA: "Ih, lá vem..." @2;',
+        'MERCURIO.OLHAR: "esquerda";'
+      ].join('\n');
+      try { localStorage.setItem(STORAGE_SCRIPT, $('script-input').value); } catch (error) {}
+      analyzeScript();
+    });
+    $('play-button').addEventListener('click', playFromStart);
+    $('stop-button').addEventListener('click', function () { stopPlayback(true); });
+    $('export-button').addEventListener('click', exportAnimation);
+    $('script-input').addEventListener('input', function () {
+      try { localStorage.setItem(STORAGE_SCRIPT, $('script-input').value); } catch (error) {}
+    });
+    $('timeline-list').addEventListener('click', function (event) {
+      const item = event.target.closest('.timeline-item');
+      if (!item) return;
+      const target = state.events.find(function (entry) { return entry.id === Number(item.dataset.eventId); });
+      if (!target) return;
+      stopPlayback(true); setActiveEvent(target); drawFrame(target, target.startTime);
+      $('current-time').textContent = formatTime(target.startTime) + ' / ' + formatTime(state.totalDuration);
+    });
+    document.querySelectorAll('.tab-button').forEach(function (button) {
+      button.addEventListener('click', function () {
+        document.querySelectorAll('.tab-button').forEach(function (b) { b.classList.toggle('active', b === button); });
+        document.querySelectorAll('.tab-panel').forEach(function (panel) { panel.classList.toggle('active', panel.id === 'tab-' + button.dataset.tab); });
+        if (button.dataset.tab === 'lab') renderLab();
+      });
+    });
+    $('lab-character').addEventListener('change', function () { setLabCharacter(this.value); });
+    $('lab-expression').addEventListener('change', function () { state.labExpression = this.value; updateLabControls(); renderLab(); });
+    ['lab-x', 'lab-y', 'lab-scale', 'lab-facing'].forEach(function (id) {
+      $(id).addEventListener('input', updateLabFromSliders);
+      $(id).addEventListener('change', updateLabFromSliders);
+    });
+    $('lab-reset').addEventListener('click', function () {
+      const character = state.characters.find(function (c) { return c.id === state.labCharacter; });
+      if (state.positions[character.id]) delete state.positions[character.id][state.labExpression];
+      savePositions(); updateLabControls(); renderLab();
+      $('lab-save-note').textContent = 'Ajuste original restaurado para ' + character.name + '.';
+    });
+    $('lab-export').addEventListener('click', function () {
+      downloadText('FGP-SIU2D-position-map.json', JSON.stringify({ version: '2.0.0', coordinateSpace: 'normalized-to-character-base', positions: state.positions }, null, 2));
+    });
+  }
+
+  async function initialize() {
+    try {
+      const response = await fetch(MANIFEST_URL, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Manifest HTTP ' + response.status);
+      state.manifest = await response.json();
+      state.characters = state.manifest.characters;
+      state.characters.forEach(function (character) { state.byToken[character.token] = character; });
+      try {
+        const saved = localStorage.getItem(STORAGE_POSITIONS);
+        if (saved) state.positions = JSON.parse(saved) || Object.create(null);
+      } catch (error) { state.positions = Object.create(null); }
+      renderCharacterLibrary();
+      $('lab-character').replaceChildren();
+      state.characters.forEach(function (character) {
+        const option = document.createElement('option'); option.value = character.id; option.textContent = character.name;
+        $('lab-character').append(option);
+      });
+      setLabCharacter('terra');
+      bindEvents();
+      let savedScript = '';
+      try { savedScript = localStorage.getItem(STORAGE_SCRIPT) || ''; } catch (error) {}
+      $('script-input').value = savedScript || '';
+      drawFrame(null, 0);
+      const summary = await preloadLibrary();
+      if (summary.missing) setDiagnostics(summary.loaded + ' imagens carregadas; ' + summary.missing + ' ausentes. Verifique a biblioteca.', 'error');
+      else setDiagnostics('Biblioteca pronta: ' + summary.loaded + ' imagens carregadas. Escreva ou carregue um roteiro.', 'success');
+      if ($('script-input').value.trim()) analyzeScript();
+    } catch (error) {
+      setDiagnostics('Não foi possível iniciar a engine: ' + error.message + '. Abra pelo GitHub Pages ou por um servidor HTTP local.', 'error');
+    }
+  }
+
+  initialize();
+})();

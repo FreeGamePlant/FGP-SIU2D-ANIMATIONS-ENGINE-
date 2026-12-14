@@ -1,0 +1,6 @@
+{
+  "version": "2.0.0",
+  "coordinateSpace": "normalized-to-character-base",
+  "defaults": {"x": 0.5, "y": 0.45, "scale": 0.48},
+  "note": "Ajustes definitivos são salvos pelo Position Lab e podem ser exportados como JSON."
+}
