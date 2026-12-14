@@ -692,12 +692,21 @@
     }
 
     if (state.mediaReady && sourceVideo.readyState >= 2 && sourceVideo.videoWidth > 0) {
-      const maxWidth = canvas.width * 0.88;
-      const maxHeight = canvas.height * 0.62;
-      const scale = Math.min(maxWidth / sourceVideo.videoWidth, maxHeight / sourceVideo.videoHeight);
-      const width = sourceVideo.videoWidth * scale;
-      const height = sourceVideo.videoHeight * scale;
-      ctx.drawImage(sourceVideo, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+      const sourceRatio = sourceVideo.videoWidth / sourceVideo.videoHeight;
+      const shortRatio = 9 / 16;
+
+      if (Math.abs(sourceRatio - shortRatio) < 0.035) {
+        // Clipes já produzidos em formato Short ocupam o quadro inteiro.
+        ctx.drawImage(sourceVideo, 0, 0, canvas.width, canvas.height);
+      } else {
+        // Outros formatos são ajustados proporcionalmente, sem distorção.
+        const maxWidth = canvas.width * 0.88;
+        const maxHeight = canvas.height * 0.62;
+        const scale = Math.min(maxWidth / sourceVideo.videoWidth, maxHeight / sourceVideo.videoHeight);
+        const width = sourceVideo.videoWidth * scale;
+        const height = sourceVideo.videoHeight * scale;
+        ctx.drawImage(sourceVideo, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+      }
     } else {
       drawPlaceholderPlanet(event);
     }
