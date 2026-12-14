@@ -502,8 +502,6 @@
     $('export-button').disabled = true;
     $('stage-placeholder').classList.add('hidden');
     setDiagnostics('Preparando ' + result.events.length + ' segmento(s): carregando todos os vídeos antes da reprodução...', 'info');
-    setActiveEvent(state.events[0]);
-    drawFrame(state.events[0]);
     state.preloadPromise = preloadMediaForEvents(state.events).then(function (summary) {
       if (!state.events.length || state.events !== result.events || summary.generation !== state.preloadGeneration) return;
       setActiveEvent(state.events[0]);
@@ -515,6 +513,8 @@
         : ' Todos os clipes estão prontos.';
       setDiagnostics('Pré-carregamento concluído: ' + summary.ready + ' clipe(s) pronto(s).' + missingText, summary.missing ? 'info' : 'success');
     });
+    setActiveEvent(state.events[0]);
+    drawFrame(state.events[0]);
     return true;
   }
 
