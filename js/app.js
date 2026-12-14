@@ -597,6 +597,8 @@
     }
     const media = await state.mediabunnyPromise;
     const input = new media.Input({ source: new media.BlobSource(blob), formats: media.ALL_FORMATS });
+    const sourceDuration = await input.computeDuration();
+    const expectedDuration = state.totalDuration;
     const target = new media.BufferTarget();
     const output = new media.Output({ format: new media.Mp4OutputFormat({ fastStart: 'in-memory' }), target: target });
     const conversion = await media.Conversion.init({
@@ -616,9 +618,26 @@
     const mp4 = new Blob([target.buffer], { type: 'video/mp4' });
     const verify = new media.Input({ source: new media.BlobSource(mp4), formats: media.ALL_FORMATS });
     const duration = await verify.computeDuration();
-    const tolerance = Math.max(1.5, state.totalDuration * .015);
-    if (!Number.isFinite(duration) || duration < state.totalDuration - tolerance) {
-      throw new Error('A duração verificada (' + Number(duration).toFixed(2) + ' s) ficou menor que a duração esperada. Download bloqueado.');
+    const tolerance = Math.max(1.5, expectedDuration * .015);
+    if (!Number.isFinite(sourceDuration) || sourceDuration < expectedDuration - tolerance) {
+      throw new Error(
+        'A gravação WebM já chegou incompleta: ' + Number(sourceDuration).toFixed(2) +
+        ' s gravados para ' + expectedDuration.toFixed(2) +
+        ' s esperados. O problema ocorreu antes da conversão MP4.'
+      );
+    }
+    if (!Number.isFinite(duration) || duration < sourceDuration - Math.max(0.75, sourceDuration * .005)) {
+      throw new Error(
+        'A conversão reduziu a duração: WebM ' + Number(sourceDuration).toFixed(2) +
+        ' s; MP4 ' + Number(duration).toFixed(2) + ' s. O problema ocorreu na conversão.'
+      );
+    }
+    if (duration < expectedDuration - tolerance) {
+      throw new Error(
+        'Duração abaixo do roteiro: esperado ' + expectedDuration.toFixed(2) +
+        ' s; WebM ' + Number(sourceDuration).toFixed(2) +
+        ' s; MP4 ' + Number(duration).toFixed(2) + ' s.'
+      );
     }
     return { blob: mp4, duration: duration };
   }
