@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v3.4.1
+# FGP SIU2D Animations Engine — v3.5.0
 
 A engine agora compõe personagens com imagens em camadas: base JPG + expressão PNG transparente. O Canvas é animado em JavaScript e o resultado final continua sendo exportado como MP4 H.264.
 
@@ -66,3 +66,10 @@ O manifesto aceita a propriedade opcional `faceRotation`, em graus, para girar s
 ## v3.4 — carregamento resiliente de imagens
 
 As imagens são carregadas sob demanda: a análise prepara somente os arquivos usados no roteiro, com até quatro requisições simultâneas e tempo máximo de 12 segundos por imagem. Falhas geram avisos e placeholders em vez de deixar a inicialização aguardando indefinidamente. A última prévia válida é preservada quando um novo roteiro contém erros.
+
+
+## v3.5.0 — Ceres e transições
+
+O rosto de Ceres foi recalibrado para X 55,5%, Y 50% e escala 9%, em todas as expressões faciais. Uma migração local de execução única aplica a correção sem apagar as calibrações de outros personagens.
+
+As etapas automáticas de replacement agora duram 0,28 segundo, com ease-out cúbica para uma entrada rápida e uma chegada visual suave.
