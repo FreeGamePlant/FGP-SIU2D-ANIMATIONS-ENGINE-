@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.0.0 — image layers + Canvas renderer */
+/* FGP SIU2D Animations Engine v3.1.0 — explicit character crossfades */
 (function () {
   'use strict';
 
@@ -8,6 +8,7 @@
   const W = 1080;
   const H = 1920;
   const FPS = 30;
+  const CHARACTER_TRANSITION_DURATION = 0.45;
   const $ = function (id) { return document.getElementById(id); };
   const canvas = $('preview-canvas');
   const ctx = canvas.getContext('2d');
@@ -107,21 +108,57 @@
     const errors = [];
     const expressions = Object.create(null);
     const directions = Object.create(null);
+    let pendingTransition = null;
+    let pendingTransitionLine = null;
     state.characters.forEach(function (c) { expressions[c.id] = 'normal'; directions[c.id] = null; });
 
     function addEvent(character, type, expression, duration, text, facing, lineNumber) {
+      const previousEvent = events[events.length - 1] || null;
+      const characterChanged = Boolean(previousEvent && previousEvent.characterId !== character.id);
+
+      if (pendingTransition && !characterChanged) {
+        errors.push('Linha ' + pendingTransitionLine + ': TRANSITION foi declarado, mas o próximo evento continua com o mesmo personagem. Remova a transição.');
+      } else if (characterChanged && !pendingTransition) {
+        errors.push('Linha ' + lineNumber + ': troca de personagem sem TRANSITION. Declare TRANSITION: "suave"; antes do próximo evento.');
+      }
+
       events.push({
         id: events.length, characterId: character.id, characterName: character.name,
         type: type, expression: expression, duration: duration,
         text: text || '', facing: facing || 'center', lineNumber: lineNumber,
+        transition: characterChanged && pendingTransition ? pendingTransition : null,
+        previousEventId: characterChanged ? previousEvent.id : null,
         startTime: 0, endTime: 0
       });
+      pendingTransition = null;
+      pendingTransitionLine = null;
     }
 
     String(source || '').split(/\r?\n/).forEach(function (original, index) {
       let line = stripComment(original).trim();
       if (!line) return;
       line = line.replace(/[;,]\s*$/, '').trim();
+
+      const transitionMatch = line.match(/^TRANSITION\s*:\s*(.*?)\s*$/i);
+      if (transitionMatch) {
+        if (pendingTransition) {
+          errors.push('Linha ' + (index + 1) + ': TRANSITION duplicado. Uma troca precisa de apenas uma declaração.');
+          return;
+        }
+        if (!events.length) {
+          errors.push('Linha ' + (index + 1) + ': TRANSITION não pode aparecer antes do primeiro personagem.');
+          return;
+        }
+        const transitionValue = readString(transitionMatch[1]) || transitionMatch[1];
+        if (normalizeToken(transitionValue) !== 'SUAVE') {
+          errors.push('Linha ' + (index + 1) + ': TRANSITION aceita apenas "suave".');
+          return;
+        }
+        pendingTransition = 'suave';
+        pendingTransitionLine = index + 1;
+        return;
+      }
+
       const match = line.match(/^([A-ZÀ-Ü_]+)\s*\.\s*([A-ZÀ-Ü_]+)\s*:\s*(.*?)\s*$/i);
       if (!match) { errors.push('Linha ' + (index + 1) + ': comando não reconhecido.'); return; }
       const character = getCharacter(match[1]);
@@ -179,8 +216,12 @@
         return;
       }
 
-      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO ou DIRECIONAMENTO.');
+      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO ou TRANSITION.');
     });
+
+    if (pendingTransition) {
+      errors.push('Linha ' + pendingTransitionLine + ': TRANSITION não foi seguida por um evento de outro personagem.');
+    }
 
     let cursor = 0;
     events.forEach(function (event) { event.startTime = cursor; cursor += event.duration; event.endTime = cursor; });
@@ -376,39 +417,74 @@
     ctx.restore();
   }
 
-  function drawFrame(event, elapsed) {
-    drawBackground(ctx, W, H);
-    if (!event) { drawForegroundStars(ctx, W, H); return; }
+  function drawEventScene(event, elapsed, alpha) {
     const character = state.characters.find(function (c) { return c.id === event.characterId; });
-    if (!character) { drawForegroundStars(ctx, W, H); return; }
+    if (!character) return;
+
     const base = state.imageCache[character.base];
-    const eventElapsed = Math.max(0, elapsed - event.startTime);
-    const transitionAlpha = (state.playing || state.exporting)
-      ? Math.max(0, Math.min(1, eventElapsed / 0.16))
-      : 1;
     ctx.save();
-    ctx.globalAlpha = transitionAlpha;
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
     const maxBaseSize = 850 * getCharacterSize(character);
     const basePosition = getBasePosition(character);
     const baseX = W * basePosition.x - maxBaseSize / 2;
     const baseY = H * basePosition.y - maxBaseSize / 2 + Math.sin(elapsed * 2.1) * 11;
     let baseRect = null;
+
     if (base && base.complete && base.naturalWidth) {
       baseRect = drawImageContain(ctx, base, baseX, baseY, maxBaseSize, maxBaseSize);
     } else {
-      ctx.fillStyle = character.color; ctx.beginPath(); ctx.arc(W / 2, baseY + maxBaseSize / 2, 280, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = character.color;
+      ctx.beginPath();
+      ctx.arc(W / 2, baseY + maxBaseSize / 2, 280, 0, Math.PI * 2);
+      ctx.fill();
       baseRect = { x: baseX, y: baseY, width: maxBaseSize, height: maxBaseSize };
     }
-    if (baseRect) drawFace(ctx, character, event.expression, event.type, baseRect.x, baseRect.y, baseRect.width, baseRect.height, elapsed, event.facing, false);
+
+    if (baseRect) {
+      drawFace(ctx, character, event.expression, event.type, baseRect.x, baseRect.y,
+        baseRect.width, baseRect.height, elapsed, event.facing, false);
+    }
 
     ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, 126);
-    ctx.font = '800 58px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 10;
+    ctx.fillStyle = 'rgba(0,0,0,.62)';
+    ctx.fillRect(0, 0, W, 126);
+    ctx.font = '800 58px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 10;
     ctx.fillText(character.name.toUpperCase(), W / 2, 63, W - 90);
     ctx.restore();
+
     drawSubtitle(event);
     ctx.restore();
+  }
+
+  function drawFrame(event, elapsed) {
+    drawBackground(ctx, W, H);
+    if (!event) { drawForegroundStars(ctx, W, H); return; }
+
+    const shouldAnimate = state.playing || state.exporting;
+    const eventElapsed = Math.max(0, elapsed - event.startTime);
+    const previousEvent = event.previousEventId === null
+      ? null
+      : state.events[event.previousEventId];
+
+    if (shouldAnimate && event.transition === 'suave' && previousEvent) {
+      const transitionDuration = Math.min(CHARACTER_TRANSITION_DURATION, event.duration);
+      const progress = Math.max(0, Math.min(1, eventElapsed / transitionDuration));
+      const outgoingEvent = Object.assign({}, previousEvent, { type: 'pausa', text: '', facing: 'center' });
+
+      // Crossfade: o personagem anterior desaparece enquanto o novo aparece.
+      drawEventScene(outgoingEvent, elapsed, 1 - progress);
+      drawEventScene(event, elapsed, progress);
+    } else {
+      // Sem transição: eventos do mesmo personagem entram imediatamente.
+      drawEventScene(event, elapsed, 1);
+    }
+
     drawForegroundStars(ctx, W, H);
   }
 
