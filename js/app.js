@@ -14,6 +14,7 @@
   const REPLACEMENT_TRANSITION_DURATION = 0.28;
   // Limite rígido: somente o personagem que sai e o que entra podem ser desenhados juntos.
   const MAX_TRANSITION_CHARACTERS = 2;
+  const EXPORT_FINAL_FRAME_HOLD_MS = 1500;
   const IMAGE_LOAD_TIMEOUT_MS = 12000;
   const IMAGE_LOAD_CONCURRENCY = 4;
   // Ordem oficial usada para calcular o percurso e o sentido das transições.
@@ -948,10 +949,16 @@
     state.rafId = 0;
     $('play-button').disabled = false; $('stop-button').disabled = true;
     if (state.exporting && state.recorder && state.recorder.state !== 'inactive') {
-      // O último quadro já foi desenhado por renderPlaybackAt; encerra sem acrescentar
-      // um congelamento artificial ao final do vídeo.
-      try { state.recorder.requestData(); } catch (error) {}
-      state.recorder.stop();
+      // Mantém o último quadro por um curto período para o MediaRecorder registrar
+      // os frames finais e fechar corretamente a linha do tempo do WebM.
+      const recorder = state.recorder;
+      if (state.exportStopTimer) clearTimeout(state.exportStopTimer);
+      state.exportStopTimer = setTimeout(function () {
+        state.exportStopTimer = 0;
+        if (state.recorder !== recorder || recorder.state === 'inactive') return;
+        try { recorder.requestData(); } catch (error) {}
+        recorder.stop();
+      }, EXPORT_FINAL_FRAME_HOLD_MS);
     }
   }
 
