@@ -94,7 +94,7 @@
     const quote = value[0];
     if ((quote !== '"' && quote !== "'") || value[value.length - 1] !== quote) return null;
     return value.slice(1, -1).replace(/\\n/g, '\n').replace(/\\r/g, '\r')
-      .replace(/\\t/g, '\t').replace(/\\(["'\\])/g, '$1');
+      .replace(/\\t/g, '\t').replace(/\\(["'\])/g, '$1');
   }
 
   function parseDuration(raw) {
@@ -183,7 +183,7 @@
       line = line.replace(/[;,]\s*$/, '').trim();
 
       const smoothMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*$/i);
-      const replacementMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*,\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\\]\s*$/i);
+      const replacementMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*,\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\]\s*$/i);
       if (/^TRANSITION\s*:/i.test(line)) {
         if (pendingTransition) {
           errors.push('Linha ' + (index + 1) + ': TRANSITION duplicado. Uma troca precisa de apenas uma declaração.');
