@@ -1,4 +1,4 @@
-# SIU Script v3.1
+# SIU Script — versão 3.2
 
 ## Comandos
 
@@ -43,7 +43,7 @@ TERRA.FALA: "Precisamos conversar." @2;
 TERRA.PAUSA: 1.5;
 
 // Troca de personagem: transição obrigatória.
-TRANSITION: "suave";
+TRANSITION: "replacement", ["Esc"];
 
 MARTE.DIRECIONAMENTO: "direito";
 MARTE.FALA: "Estou ouvindo." @2;
@@ -52,7 +52,7 @@ MARTE.FALA: "Estou ouvindo." @2;
 MARTE.PAUSA: 1;
 
 // Outra troca: nova transição obrigatória.
-TRANSITION: "suave";
+TRANSITION: "replacement", ["Dir"];
 
 JUPITER.DIRECIONAMENTO: "nulo";
 JUPITER.FALA: "KKKKKK! CHEGUEI!" @2;
@@ -62,11 +62,30 @@ JUPITER.FALA: "KKKKKK! CHEGUEI!" @2;
 
 - `OLHAR` foi substituído por `DIRECIONAMENTO`.
 - Roteiros antigos com falas sem direcionamento serão rejeitados até receberem os novos comandos.
-- A partir da v3.1, toda troca de personagem precisa de `TRANSITION: "suave";`.
+- A partir da v3.2, toda troca de personagem precisa de `TRANSITION: "suave";` ou `TRANSITION: "replacement", ["Esc"];` / `TRANSITION: "replacement", ["Dir"];`.
 - `EXPRESSAO` continua persistente até ser alterada.
 - `PAUSA` não exige direcionamento.
 - Duração aceita ponto ou vírgula decimal, por exemplo `@2.5` ou `@2,5`.
 - Não existe fade-in automático entre eventos; a transição acontece apenas quando declarada para trocar de personagem.
+
+## TRANSITION
+
+A transição é declarada antes do evento do novo personagem:
+
+| Sintaxe | Comportamento |
+|---|---|
+| `TRANSITION: "suave";` | Crossfade: o personagem anterior desaparece enquanto o próximo aparece. |
+| `TRANSITION: "replacement", ["Esc"];` | O personagem anterior sai pela esquerda; o próximo entra pela direita e para no centro. |
+| `TRANSITION: "replacement", ["Dir"];` | O personagem anterior sai pela direita; o próximo entra pela esquerda e para no centro. |
+
+`Esc` e `Dir` são abreviações reservadas para esquerda e direita. A duração de replacement é de até 0,7 segundo, sem acrescentar tempo à duração do evento. O nome e a legenda do evento novo permanecem fixos durante o movimento.
+
+## Histórico da versão 3.2
+
+1. Mantida a transição `suave` (crossfade).
+2. Adicionada a transição `replacement` com direções `Esc` e `Dir`.
+3. Movimento simultâneo: o personagem anterior sai da tela e o próximo entra até o centro.
+4. Movimento com aceleração e desaceleração suaves, sem alterar a duração total do roteiro.
 
 ## Histórico da versão 3.1
 
