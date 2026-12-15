@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.6.0 — normal faces and two-character transition cap */
+/* FGP SIU2D Animations Engine v3.7.0 — suave, replacement and rolling transitions */
 (function () {
   'use strict';
 
@@ -11,7 +11,9 @@
   const FPS = 30;
   const CHARACTER_TRANSITION_DURATION = 0.45;
   // Cada etapa atravessa a tela em cerca de 8 quadros a 30 FPS.
-  const REPLACEMENT_TRANSITION_DURATION = 0.28;
+  const REPLACEMENT_TRANSITION_DURATION = 0.7;
+  // Rolling mantém etapas curtas para percorrer os astros intermediários.
+  const ROLLING_TRANSITION_DURATION = 0.28;
   // Limite rígido: somente o personagem que sai e o que entra podem ser desenhados juntos.
   const MAX_TRANSITION_CHARACTERS = 2;
   const EXPORT_FINAL_FRAME_HOLD_MS = 1500;
@@ -136,7 +138,7 @@
       if (pendingTransition && !characterChanged) {
         errors.push('Linha ' + pendingTransitionLine + ': TRANSITION foi declarado, mas o próximo evento continua com o mesmo personagem. Remova a transição.');
       } else if (characterChanged && !pendingTransition) {
-        errors.push('Linha ' + lineNumber + ': troca de personagem sem TRANSITION. Use TRANSITION: "suave"; ou TRANSITION: "replacement"["personagem-anterior","novo-personagem"];');
+        errors.push('Linha ' + lineNumber + ': troca de personagem sem TRANSITION. Use "suave", "replacement", ["Dir"|"Esc"] ou "rolling", ["origem","destino"].');
       }
 
       function pushEvent(target, targetType, targetExpression, targetDuration, targetText, targetFacing, transitionType, transitionDirection, previous) {
@@ -152,12 +154,12 @@
         return events[events.length - 1];
       }
 
-      if (characterChanged && pendingTransition && pendingTransition.type === 'replacement') {
+      if (characterChanged && pendingTransition && pendingTransition.type === 'rolling') {
         const fromId = previousEvent.characterId;
         const fromIndex = CHARACTER_ORDER.indexOf(fromId);
         const toIndex = CHARACTER_ORDER.indexOf(character.id);
         if (pendingTransition.fromId !== fromId || pendingTransition.toId !== character.id) {
-          errors.push('Linha ' + pendingTransitionLine + ': os personagens declarados em replacement precisam corresponder ao personagem anterior e ao próximo evento.');
+          errors.push('Linha ' + pendingTransitionLine + ': os personagens declarados em rolling precisam corresponder ao personagem anterior e ao próximo evento.');
         } else if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) {
           errors.push('Linha ' + pendingTransitionLine + ': não foi possível calcular o percurso entre esses personagens.');
         } else {
@@ -171,12 +173,12 @@
             }
             previousEvent = pushEvent(
               intermediate, 'pausa', expressions[intermediate.id],
-              REPLACEMENT_TRANSITION_DURATION, '', 'center',
-              'replacement', direction, previousEvent
+              ROLLING_TRANSITION_DURATION, '', 'center',
+              'rolling', direction, previousEvent
             );
           }
           pushEvent(character, type, expression, duration, text, facing,
-            'replacement', direction, previousEvent);
+            'rolling', direction, previousEvent);
         }
       } else {
         const direction = characterChanged && pendingTransition ? pendingTransition.direction : null;
@@ -193,8 +195,7 @@
       if (!line) return;
       line = line.replace(/[;,]\s*$/, '').trim();
 
-      const smoothMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*$/i);
-      const replacementMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*,\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\]\s*$/i);
+      const transitionMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')(?:\s*,\s*\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*(?:,\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*)?\])?\s*$/i);
       if (/^TRANSITION\s*:/i.test(line)) {
         if (pendingTransition) {
           errors.push('Linha ' + (index + 1) + ': TRANSITION duplicado. Uma troca precisa de apenas uma declaração.');
@@ -204,18 +205,31 @@
           errors.push('Linha ' + (index + 1) + ': TRANSITION não pode aparecer antes do primeiro personagem.');
           return;
         }
-        if (smoothMatch && normalizeToken(readString(smoothMatch[1])) === 'SUAVE') {
+        if (!transitionMatch) {
+          errors.push('Linha ' + (index + 1) + ': sintaxe inválida para TRANSITION.');
+          return;
+        }
+        const transitionName = normalizeToken(readString(transitionMatch[1]));
+        if (transitionName === 'SUAVE' && !transitionMatch[2]) {
           pendingTransition = { type: 'suave', direction: null };
-        } else if (replacementMatch && normalizeToken(readString(replacementMatch[1])) === 'REPLACEMENT') {
-          const fromCharacter = getCharacter(readString(replacementMatch[2]));
-          const toCharacter = getCharacter(readString(replacementMatch[3]));
-          if (!fromCharacter || !toCharacter) {
-            errors.push('Linha ' + (index + 1) + ': replacement recebeu um personagem que não existe na biblioteca.');
+        } else if (transitionName === 'REPLACEMENT' && transitionMatch[2] && !transitionMatch[3]) {
+          const direction = normalizeToken(readString(transitionMatch[2]));
+          const directions = { ESC: 'left', DIR: 'right' };
+          if (!directions[direction]) {
+            errors.push('Linha ' + (index + 1) + ': replacement aceita apenas ["Esc"] ou ["Dir"].');
             return;
           }
-          pendingTransition = { type: 'replacement', fromId: fromCharacter.id, toId: toCharacter.id };
+          pendingTransition = { type: 'replacement', direction: directions[direction] };
+        } else if (transitionName === 'ROLLING' && transitionMatch[2] && transitionMatch[3]) {
+          const fromCharacter = getCharacter(readString(transitionMatch[2]));
+          const toCharacter = getCharacter(readString(transitionMatch[3]));
+          if (!fromCharacter || !toCharacter) {
+            errors.push('Linha ' + (index + 1) + ': rolling recebeu um personagem que não existe na biblioteca.');
+            return;
+          }
+          pendingTransition = { type: 'rolling', fromId: fromCharacter.id, toId: toCharacter.id };
         } else {
-          errors.push('Linha ' + (index + 1) + ': sintaxe inválida. Use TRANSITION: "suave"; ou TRANSITION: "replacement"["marte","urano"];');
+          errors.push('Linha ' + (index + 1) + ': use "suave";, "replacement", ["Esc"|"Dir"]; ou "rolling", ["origem","destino"];');
           return;
         }
         pendingTransitionLine = index + 1;
@@ -663,11 +677,16 @@
       drawCharacterLayer(outgoingEvent, elapsed, 1 - progress, 0);
       drawCharacterLayer(event, elapsed, progress, 0);
       drawEventOverlay(event);
-    } else if (shouldAnimate && event.transition === 'replacement' && previousEvent) {
-      const transitionDuration = Math.min(REPLACEMENT_TRANSITION_DURATION, event.duration);
+    } else if (shouldAnimate && (event.transition === 'replacement' || event.transition === 'rolling') && previousEvent) {
+      const transitionDuration = Math.min(
+        event.transition === 'rolling' ? ROLLING_TRANSITION_DURATION : REPLACEMENT_TRANSITION_DURATION,
+        event.duration
+      );
       const rawProgress = Math.max(0, Math.min(1, eventElapsed / transitionDuration));
-      // Ease-out cúbico: resposta rápida no início e chegada suave, sem desaceleração longa.
-      const progress = 1 - Math.pow(1 - rawProgress, 3);
+      // Replacement recupera a curva original; Rolling mantém a chegada rápida do sistema automático.
+      const progress = event.transition === 'rolling'
+        ? 1 - Math.pow(1 - rawProgress, 3)
+        : rawProgress * rawProgress * (3 - 2 * rawProgress);
       const outgoingEvent = Object.assign({}, previousEvent, { type: 'pausa', text: '', facing: 'center' });
       const previousCharacter = state.characters.find(function (c) { return c.id === previousEvent.characterId; });
       const nextCharacter = state.characters.find(function (c) { return c.id === event.characterId; });
