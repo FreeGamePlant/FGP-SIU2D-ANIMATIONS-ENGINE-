@@ -462,7 +462,7 @@
       : 0;
     const squashX = 1 + speechPulse * 0.045;
     const squashY = 1 - speechPulse * 0.065;
-    const transformCenterX = W * basePosition.x + horizontalOffset;
+    const transformCenterX = W * basePosition.x;
     const transformCenterY = H * basePosition.y + bob;
 
     ctx.translate(transformCenterX, transformCenterY);
