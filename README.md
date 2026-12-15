@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v3.6.0
+# FGP SIU2D Animations Engine — v3.7.0
 
 A engine agora compõe personagens com imagens em camadas: base JPG + expressão PNG transparente. O Canvas é animado em JavaScript e o resultado final continua sendo exportado como MP4 H.264.
 
@@ -88,3 +88,12 @@ Rostos restaurados com as calibrações de Ceres (24%), Fobos (17%) e Deimos (16
 ## v3.6.0 — rostos e limite de personagens em transição
 
 Coordenadas normais oficiais restauradas para Ceres, Fobos e Deimos. A engine usa o rosto normal como fallback e não esconde a face se apenas um quadro de boca estiver disponível. Durante replacement, no máximo dois personagens são desenhados ao mesmo tempo.
+
+
+## Transições SIU Script v3.7.0
+
+- `TRANSITION: "suave";` — crossfade especial.
+- `TRANSITION: "replacement", ["Dir"];` ou `["Esc"]` — troca direta clássica, sem astros intermediários.
+- `TRANSITION: "rolling", ["marte", "urano"];` — percorre os astros intermediários na ordem oficial.
+
+O Replacement clássico usa até 0,7 s; cada etapa de Rolling usa 0,28 s.
