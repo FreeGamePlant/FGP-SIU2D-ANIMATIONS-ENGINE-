@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.2.2 — suave and replacement transitions */
+/* FGP SIU2D Animations Engine v3.3.0 — ordered replacement transitions */
 (function () {
   'use strict';
 
@@ -10,6 +10,11 @@
   const FPS = 30;
   const CHARACTER_TRANSITION_DURATION = 0.45;
   const REPLACEMENT_TRANSITION_DURATION = 0.7;
+  // Ordem oficial usada para calcular o percurso e o sentido das transições.
+  const CHARACTER_ORDER = [
+    'sol', 'mercurio', 'venus', 'terra', 'lua', 'deimos', 'fobos',
+    'marte', 'ceres', 'jupiter', 'saturno', 'urano', 'netuno', 'plutao'
+  ];
   const $ = function (id) { return document.getElementById(id); };
   const canvas = $('preview-canvas');
   const ctx = canvas.getContext('2d');
@@ -114,24 +119,60 @@
     state.characters.forEach(function (c) { expressions[c.id] = 'normal'; directions[c.id] = null; });
 
     function addEvent(character, type, expression, duration, text, facing, lineNumber) {
-      const previousEvent = events[events.length - 1] || null;
+      let previousEvent = events[events.length - 1] || null;
       const characterChanged = Boolean(previousEvent && previousEvent.characterId !== character.id);
 
       if (pendingTransition && !characterChanged) {
         errors.push('Linha ' + pendingTransitionLine + ': TRANSITION foi declarado, mas o próximo evento continua com o mesmo personagem. Remova a transição.');
       } else if (characterChanged && !pendingTransition) {
-        errors.push('Linha ' + lineNumber + ': troca de personagem sem TRANSITION. Use TRANSITION: "suave"; ou TRANSITION: "replacement", ["Esc"|"Dir"]; antes do próximo evento.');
+        errors.push('Linha ' + lineNumber + ': troca de personagem sem TRANSITION. Use TRANSITION: "suave"; ou TRANSITION: "replacement"["personagem-anterior","novo-personagem"];');
       }
 
-      events.push({
-        id: events.length, characterId: character.id, characterName: character.name,
-        type: type, expression: expression, duration: duration,
-        text: text || '', facing: facing || 'center', lineNumber: lineNumber,
-        transition: characterChanged && pendingTransition ? pendingTransition.type : null,
-        transitionDirection: characterChanged && pendingTransition ? pendingTransition.direction : null,
-        previousEventId: characterChanged ? previousEvent.id : null,
-        startTime: 0, endTime: 0
-      });
+      function pushEvent(target, targetType, targetExpression, targetDuration, targetText, targetFacing, transitionType, transitionDirection, previous) {
+        events.push({
+          id: events.length, characterId: target.id, characterName: target.name,
+          type: targetType, expression: targetExpression, duration: targetDuration,
+          text: targetText || '', facing: targetFacing || 'center', lineNumber: lineNumber,
+          transition: transitionType || null,
+          transitionDirection: transitionDirection || null,
+          previousEventId: previous ? previous.id : null,
+          startTime: 0, endTime: 0
+        });
+        return events[events.length - 1];
+      }
+
+      if (characterChanged && pendingTransition && pendingTransition.type === 'replacement') {
+        const fromId = previousEvent.characterId;
+        const fromIndex = CHARACTER_ORDER.indexOf(fromId);
+        const toIndex = CHARACTER_ORDER.indexOf(character.id);
+        if (pendingTransition.fromId !== fromId || pendingTransition.toId !== character.id) {
+          errors.push('Linha ' + pendingTransitionLine + ': os personagens declarados em replacement precisam corresponder ao personagem anterior e ao próximo evento.');
+        } else if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) {
+          errors.push('Linha ' + pendingTransitionLine + ': não foi possível calcular o percurso entre esses personagens.');
+        } else {
+          const step = toIndex > fromIndex ? 1 : -1;
+          const direction = step > 0 ? 'left' : 'right';
+          for (let index = fromIndex + step; index !== toIndex; index += step) {
+            const intermediate = state.characters.find(function (item) { return item.id === CHARACTER_ORDER[index]; });
+            if (!intermediate) {
+              errors.push('Linha ' + pendingTransitionLine + ': personagem intermediário não encontrado na biblioteca.');
+              break;
+            }
+            previousEvent = pushEvent(
+              intermediate, 'pausa', expressions[intermediate.id],
+              REPLACEMENT_TRANSITION_DURATION, '', 'center',
+              'replacement', direction, previousEvent
+            );
+          }
+          pushEvent(character, type, expression, duration, text, facing,
+            'replacement', direction, previousEvent);
+        }
+      } else {
+        const direction = characterChanged && pendingTransition ? pendingTransition.direction : null;
+        pushEvent(character, type, expression, duration, text, facing,
+          characterChanged && pendingTransition ? pendingTransition.type : null,
+          direction, characterChanged ? previousEvent : null);
+      }
       pendingTransition = null;
       pendingTransitionLine = null;
     }
@@ -141,8 +182,9 @@
       if (!line) return;
       line = line.replace(/[;,]\s*$/, '').trim();
 
-      const transitionMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')(?:\s*,\s*\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\])?\s*$/i);
-      if (/^TRANSITION\s*:/i.test(line)) {
+      const smoothMatch = line.match(/^TRANSITION\\s*:\\s*("(?:\\\\.|[^"])*"|'(?:\\\\.|[^'])*')\\s*$/i);
+      const replacementMatch = line.match(/^TRANSITION\\s*:\\s*("(?:\\\\.|[^"])*"|'(?:\\\\.|[^'])*')\\s*\\[\\s*("(?:\\\\.|[^"])*"|'(?:\\\\.|[^'])*')\\s*,\\s*("(?:\\\\.|[^"])*"|'(?:\\\\.|[^'])*')\\s*\\]\\s*$/i);
+      if (/^TRANSITION\\s*:/i.test(line)) {
         if (pendingTransition) {
           errors.push('Linha ' + (index + 1) + ': TRANSITION duplicado. Uma troca precisa de apenas uma declaração.');
           return;
@@ -151,31 +193,18 @@
           errors.push('Linha ' + (index + 1) + ': TRANSITION não pode aparecer antes do primeiro personagem.');
           return;
         }
-        if (!transitionMatch) {
-          errors.push('Linha ' + (index + 1) + ': sintaxe inválida. Use TRANSITION: "suave"; ou TRANSITION: "replacement", ["Esc"]; / ["Dir"].');
-          return;
-        }
-        const transitionValue = normalizeToken(readString(transitionMatch[1]));
-        if (transitionValue === 'SUAVE') {
-          if (transitionMatch[2]) {
-            errors.push('Linha ' + (index + 1) + ': a transição "suave" não recebe direção.');
-            return;
-          }
+        if (smoothMatch && normalizeToken(readString(smoothMatch[1])) === 'SUAVE') {
           pendingTransition = { type: 'suave', direction: null };
-        } else if (transitionValue === 'REPLACEMENT') {
-          if (!transitionMatch[2]) {
-            errors.push('Linha ' + (index + 1) + ': "replacement" exige ["Esc"] ou ["Dir"].');
+        } else if (replacementMatch && normalizeToken(readString(replacementMatch[1])) === 'REPLACEMENT') {
+          const fromCharacter = getCharacter(readString(replacementMatch[2]));
+          const toCharacter = getCharacter(readString(replacementMatch[3]));
+          if (!fromCharacter || !toCharacter) {
+            errors.push('Linha ' + (index + 1) + ': replacement recebeu um personagem que não existe na biblioteca.');
             return;
           }
-          const direction = normalizeToken(readString(transitionMatch[2]));
-          const directions = { ESC: 'left', DIR: 'right' };
-          if (!directions[direction]) {
-            errors.push('Linha ' + (index + 1) + ': replacement aceita apenas ["Esc"] ou ["Dir"].');
-            return;
-          }
-          pendingTransition = { type: 'replacement', direction: directions[direction] };
+          pendingTransition = { type: 'replacement', fromId: fromCharacter.id, toId: toCharacter.id };
         } else {
-          errors.push('Linha ' + (index + 1) + ': TRANSITION aceita "suave" ou "replacement".');
+          errors.push('Linha ' + (index + 1) + ': sintaxe inválida. Use TRANSITION: "suave"; ou TRANSITION: "replacement"["marte","urano"];');
           return;
         }
         pendingTransitionLine = index + 1;
