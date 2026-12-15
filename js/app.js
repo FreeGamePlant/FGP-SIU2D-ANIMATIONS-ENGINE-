@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.1.0 — explicit character crossfades */
+/* FGP SIU2D Animations Engine v3.2.0 — suave and replacement transitions */
 (function () {
   'use strict';
 
@@ -9,6 +9,7 @@
   const H = 1920;
   const FPS = 30;
   const CHARACTER_TRANSITION_DURATION = 0.45;
+  const REPLACEMENT_TRANSITION_DURATION = 0.7;
   const $ = function (id) { return document.getElementById(id); };
   const canvas = $('preview-canvas');
   const ctx = canvas.getContext('2d');
@@ -119,14 +120,15 @@
       if (pendingTransition && !characterChanged) {
         errors.push('Linha ' + pendingTransitionLine + ': TRANSITION foi declarado, mas o próximo evento continua com o mesmo personagem. Remova a transição.');
       } else if (characterChanged && !pendingTransition) {
-        errors.push('Linha ' + lineNumber + ': troca de personagem sem TRANSITION. Declare TRANSITION: "suave"; antes do próximo evento.');
+        errors.push('Linha ' + lineNumber + ': troca de personagem sem TRANSITION. Use TRANSITION: "suave"; ou TRANSITION: "replacement", ["Esc"|"Dir"]; antes do próximo evento.');
       }
 
       events.push({
         id: events.length, characterId: character.id, characterName: character.name,
         type: type, expression: expression, duration: duration,
         text: text || '', facing: facing || 'center', lineNumber: lineNumber,
-        transition: characterChanged && pendingTransition ? pendingTransition : null,
+        transition: characterChanged && pendingTransition ? pendingTransition.type : null,
+        transitionDirection: characterChanged && pendingTransition ? pendingTransition.direction : null,
         previousEventId: characterChanged ? previousEvent.id : null,
         startTime: 0, endTime: 0
       });
@@ -139,8 +141,8 @@
       if (!line) return;
       line = line.replace(/[;,]\s*$/, '').trim();
 
-      const transitionMatch = line.match(/^TRANSITION\s*:\s*(.*?)\s*$/i);
-      if (transitionMatch) {
+      const transitionMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')(?:\s*,\s*\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\])?\s*$/i);
+      if (/^TRANSITION\s*:/i.test(line)) {
         if (pendingTransition) {
           errors.push('Linha ' + (index + 1) + ': TRANSITION duplicado. Uma troca precisa de apenas uma declaração.');
           return;
@@ -149,12 +151,33 @@
           errors.push('Linha ' + (index + 1) + ': TRANSITION não pode aparecer antes do primeiro personagem.');
           return;
         }
-        const transitionValue = readString(transitionMatch[1]) || transitionMatch[1];
-        if (normalizeToken(transitionValue) !== 'SUAVE') {
-          errors.push('Linha ' + (index + 1) + ': TRANSITION aceita apenas "suave".');
+        if (!transitionMatch) {
+          errors.push('Linha ' + (index + 1) + ': sintaxe inválida. Use TRANSITION: "suave"; ou TRANSITION: "replacement", ["Esc"]; / ["Dir"].');
           return;
         }
-        pendingTransition = 'suave';
+        const transitionValue = normalizeToken(readString(transitionMatch[1]));
+        if (transitionValue === 'SUAVE') {
+          if (transitionMatch[2]) {
+            errors.push('Linha ' + (index + 1) + ': a transição "suave" não recebe direção.');
+            return;
+          }
+          pendingTransition = { type: 'suave', direction: null };
+        } else if (transitionValue === 'REPLACEMENT') {
+          if (!transitionMatch[2]) {
+            errors.push('Linha ' + (index + 1) + ': "replacement" exige ["Esc"] ou ["Dir"].');
+            return;
+          }
+          const direction = normalizeToken(readString(transitionMatch[2]));
+          const directions = { ESC: 'left', DIR: 'right' };
+          if (!directions[direction]) {
+            errors.push('Linha ' + (index + 1) + ': replacement aceita apenas ["Esc"] ou ["Dir"].');
+            return;
+          }
+          pendingTransition = { type: 'replacement', direction: directions[direction] };
+        } else {
+          errors.push('Linha ' + (index + 1) + ': TRANSITION aceita "suave" ou "replacement".');
+          return;
+        }
         pendingTransitionLine = index + 1;
         return;
       }
@@ -417,13 +440,14 @@
     ctx.restore();
   }
 
-  function drawEventScene(event, elapsed, alpha) {
+  function drawCharacterLayer(event, elapsed, alpha, offsetX) {
     const character = state.characters.find(function (c) { return c.id === event.characterId; });
     if (!character) return;
 
     const base = state.imageCache[character.base];
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.translate(Number(offsetX) || 0, 0);
 
     const maxBaseSize = 850 * getCharacterSize(character);
     const basePosition = getBasePosition(character);
@@ -436,7 +460,7 @@
     } else {
       ctx.fillStyle = character.color;
       ctx.beginPath();
-      ctx.arc(W / 2, baseY + maxBaseSize / 2, 280, 0, Math.PI * 2);
+      ctx.arc(W * basePosition.x, baseY + maxBaseSize / 2, 280, 0, Math.PI * 2);
       ctx.fill();
       baseRect = { x: baseX, y: baseY, width: maxBaseSize, height: maxBaseSize };
     }
@@ -445,7 +469,12 @@
       drawFace(ctx, character, event.expression, event.type, baseRect.x, baseRect.y,
         baseRect.width, baseRect.height, elapsed, event.facing, false);
     }
+    ctx.restore();
+  }
 
+  function drawEventOverlay(event) {
+    const character = state.characters.find(function (c) { return c.id === event.characterId; });
+    if (!character) return;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.62)';
     ctx.fillRect(0, 0, W, 126);
@@ -457,9 +486,12 @@
     ctx.shadowBlur = 10;
     ctx.fillText(character.name.toUpperCase(), W / 2, 63, W - 90);
     ctx.restore();
-
     drawSubtitle(event);
-    ctx.restore();
+  }
+
+  function drawEventScene(event, elapsed, alpha, offsetX) {
+    drawCharacterLayer(event, elapsed, alpha, offsetX || 0);
+    drawEventOverlay(event);
   }
 
   function drawFrame(event, elapsed) {
@@ -477,12 +509,28 @@
       const progress = Math.max(0, Math.min(1, eventElapsed / transitionDuration));
       const outgoingEvent = Object.assign({}, previousEvent, { type: 'pausa', text: '', facing: 'center' });
 
-      // Crossfade: o personagem anterior desaparece enquanto o novo aparece.
-      drawEventScene(outgoingEvent, elapsed, 1 - progress);
-      drawEventScene(event, elapsed, progress);
+      // Suave preserva o crossfade clássico entre os dois personagens.
+      drawCharacterLayer(outgoingEvent, elapsed, 1 - progress, 0);
+      drawCharacterLayer(event, elapsed, progress, 0);
+      drawEventOverlay(event);
+    } else if (shouldAnimate && event.transition === 'replacement' && previousEvent) {
+      const transitionDuration = Math.min(REPLACEMENT_TRANSITION_DURATION, event.duration);
+      const rawProgress = Math.max(0, Math.min(1, eventElapsed / transitionDuration));
+      const progress = rawProgress * rawProgress * (3 - 2 * rawProgress);
+      const outgoingEvent = Object.assign({}, previousEvent, { type: 'pausa', text: '', facing: 'center' });
+      const previousCharacter = state.characters.find(function (c) { return c.id === previousEvent.characterId; });
+      const nextCharacter = state.characters.find(function (c) { return c.id === event.characterId; });
+      const previousTravel = W + 850 * (previousCharacter ? getCharacterSize(previousCharacter) : 1);
+      const nextTravel = W + 850 * (nextCharacter ? getCharacterSize(nextCharacter) : 1);
+      const sign = event.transitionDirection === 'left' ? -1 : 1;
+
+      // Replacement: o anterior sai completamente; o próximo vem do lado oposto e para no centro.
+      drawCharacterLayer(outgoingEvent, elapsed, 1, sign * previousTravel * progress);
+      drawCharacterLayer(event, elapsed, 1, -sign * nextTravel * (1 - progress));
+      drawEventOverlay(event);
     } else {
       // Sem transição: eventos do mesmo personagem entram imediatamente.
-      drawEventScene(event, elapsed, 1);
+      drawEventScene(event, elapsed, 1, 0);
     }
 
     drawForegroundStars(ctx, W, H);
