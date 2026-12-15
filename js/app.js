@@ -172,7 +172,7 @@
         const duration = speech[2] ? parseDuration(speech[2]) : estimateSpeechDuration(text);
         if (!duration) { errors.push('Linha ' + (index + 1) + ': duração inválida.'); return; }
         addEvent(character, 'fala', expressions[character.id], duration, text, directions[character.id], index + 1);
-        directions[character.id] = null;
+        Object.keys(directions).forEach(function (id) { directions[id] = null; });
         return;
       }
 
