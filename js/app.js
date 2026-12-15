@@ -5,7 +5,7 @@
   const MANIFEST_URL = 'assets/manifest.json';
   const STORAGE_SCRIPT = 'fgp-siu2d-script-v3';
   const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v2';
-  const STORAGE_CERES_CALIBRATION = 'fgp-siu2d-ceres-calibration-v2';
+  const STORAGE_CERES_CALIBRATION = 'fgp-siu2d-face-calibration-v3';
   const W = 1080;
   const H = 1920;
   const FPS = 30;
@@ -1215,26 +1215,32 @@
         }
       } catch (error) { /* Mantém as calibrações padrão se o armazenamento local estiver inválido. */ }
 
-      // Corrige apenas o rosto de Ceres uma vez, preservando integralmente as posições locais dos demais.
-      const ceresFaceCalibration = { x: 0.555, y: 0.5, scale: 0.24, facing: 'right' };
+      // Restaura os três rostos afetados sem alterar calibrações de qualquer outro personagem.
+      const faceCalibrations = {
+        ceres: { x: 0.555, y: 0.5, scale: 0.24, facing: 'right' },
+        fobos: { x: 0.52, y: 0.54, scale: 0.17, facing: 'right' },
+        deimos: { x: 0.52, y: 0.54, scale: 0.16, facing: 'right' }
+      };
       try {
-        if (localStorage.getItem(STORAGE_CERES_CALIBRATION) !== '2') {
-          const ceresPositions = Object.assign({}, state.positions.ceres || {});
-          ['normal', 'assustado', 'interessado', 'irritado'].forEach(function (expression) {
-            ceresPositions[expression] = Object.assign({}, ceresFaceCalibration);
-          });
-          state.positions.ceres = ceresPositions;
+        if (localStorage.getItem(STORAGE_CERES_CALIBRATION) !== '3') {
           const storedPositions = JSON.parse(localStorage.getItem(STORAGE_POSITIONS) || '{}') || {};
-          storedPositions.ceres = ceresPositions;
+          Object.keys(faceCalibrations).forEach(function (characterId) {
+            const positions = Object.assign({}, state.positions[characterId] || {});
+            positions.normal = Object.assign({}, faceCalibrations[characterId]);
+            state.positions[characterId] = positions;
+            const storedCharacter = Object.assign({}, storedPositions[characterId] || {});
+            storedCharacter.normal = Object.assign({}, faceCalibrations[characterId]);
+            storedPositions[characterId] = storedCharacter;
+          });
           localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(storedPositions));
-          localStorage.setItem(STORAGE_CERES_CALIBRATION, '2');
+          localStorage.setItem(STORAGE_CERES_CALIBRATION, '3');
         }
       } catch (error) {
-        const ceresPositions = Object.assign({}, state.positions.ceres || {});
-        ['normal', 'assustado', 'interessado', 'irritado'].forEach(function (expression) {
-          ceresPositions[expression] = Object.assign({}, ceresFaceCalibration);
+        Object.keys(faceCalibrations).forEach(function (characterId) {
+          const positions = Object.assign({}, state.positions[characterId] || {});
+          positions.normal = Object.assign({}, faceCalibrations[characterId]);
+          state.positions[characterId] = positions;
         });
-        state.positions.ceres = ceresPositions;
       }
 
       renderCharacterLibrary();
