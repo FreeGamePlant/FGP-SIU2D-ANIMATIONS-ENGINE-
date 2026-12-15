@@ -249,7 +249,7 @@
       "normal": {
         "x": 0.555,
         "y": 0.5,
-        "scale": 0.09,
+        "scale": 0.24,
         "facing": "right"
       },
       "_basePosition": {
@@ -259,19 +259,19 @@
       "assustado": {
         "x": 0.555,
         "y": 0.5,
-        "scale": 0.09,
+        "scale": 0.24,
         "facing": "right"
       },
       "interessado": {
         "x": 0.555,
         "y": 0.5,
-        "scale": 0.09,
+        "scale": 0.24,
         "facing": "right"
       },
       "irritado": {
         "x": 0.555,
         "y": 0.5,
-        "scale": 0.09,
+        "scale": 0.24,
         "facing": "right"
       }
     },
