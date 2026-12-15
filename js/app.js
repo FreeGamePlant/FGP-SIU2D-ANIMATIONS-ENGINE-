@@ -282,22 +282,33 @@
   }
 
   function drawBackground(context, width, height) {
-    // Espaço preto absoluto: estrelas discretas somente nas quatro regiões de canto.
+    // O espaço permanece preto absoluto; os detalhes ficam em uma camada superior.
     context.fillStyle = '#000000';
     context.fillRect(0, 0, width, height);
+  }
+
+  function drawForegroundStars(context, width, height) {
+    // Estrelas brancas nos cantos, desenhadas por último para ficarem sobre toda a cena.
     const stars = [
-      [0.035,0.035],[0.09,0.075],[0.15,0.025],[0.045,0.16],[0.12,0.19],[0.19,0.11],
-      [0.84,0.035],[0.93,0.08],[0.97,0.16],[0.88,0.19],[0.78,0.11],[0.96,0.025],
-      [0.035,0.84],[0.09,0.93],[0.17,0.97],[0.045,0.77],[0.14,0.86],[0.19,0.95],
-      [0.84,0.96],[0.94,0.91],[0.97,0.82],[0.88,0.78],[0.78,0.9],[0.96,0.98]
+      [0.035,0.035,3.2],[0.09,0.075,1.8],[0.15,0.025,2.2],[0.045,0.16,1.5],[0.12,0.19,1.8],[0.19,0.11,1.4],
+      [0.84,0.035,3.0],[0.93,0.08,1.8],[0.97,0.16,1.5],[0.88,0.19,2.0],[0.78,0.11,1.4],[0.96,0.025,2.0],
+      [0.035,0.84,1.8],[0.09,0.93,2.0],[0.17,0.97,2.8],[0.045,0.77,1.5],[0.14,0.86,1.8],[0.19,0.95,1.4],
+      [0.84,0.96,2.8],[0.94,0.91,1.8],[0.97,0.82,1.5],[0.88,0.78,2.0],[0.78,0.9,1.4],[0.96,0.98,2.0]
     ];
+    context.save();
+    context.fillStyle = '#ffffff';
+    context.shadowColor = '#ffffff';
+    context.shadowBlur = 5;
     stars.forEach(function (star, index) {
-      const radius = index % 5 === 0 ? Math.max(1.4, width / 540) : Math.max(0.8, width / 1080);
-      context.fillStyle = index % 4 === 0 ? 'rgba(235,240,255,.72)' : 'rgba(205,218,245,.42)';
+      const x = star[0] * width;
+      const y = star[1] * height;
+      const radius = star[2] * width / 1080;
+      context.globalAlpha = index % 4 === 0 ? 0.95 : 0.72;
       context.beginPath();
-      context.arc(star[0] * width, star[1] * height, radius, 0, Math.PI * 2);
+      context.arc(x, y, radius, 0, Math.PI * 2);
       context.fill();
     });
+    context.restore();
   }
 
   function drawImageContain(context, image, x, y, maxWidth, maxHeight) {
@@ -367,9 +378,9 @@
 
   function drawFrame(event, elapsed) {
     drawBackground(ctx, W, H);
-    if (!event) return;
+    if (!event) { drawForegroundStars(ctx, W, H); return; }
     const character = state.characters.find(function (c) { return c.id === event.characterId; });
-    if (!character) return;
+    if (!character) { drawForegroundStars(ctx, W, H); return; }
     const base = state.imageCache[character.base];
     const eventElapsed = Math.max(0, elapsed - event.startTime);
     const transitionAlpha = (state.playing || state.exporting)
@@ -398,6 +409,7 @@
     ctx.restore();
     drawSubtitle(event);
     ctx.restore();
+    drawForegroundStars(ctx, W, H);
   }
 
   function renderLab() {
