@@ -245,12 +245,16 @@
       }
     },
     "ceres": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
-        "x": 0.5,
-        "y": 0.44,
-        "scale": 0.35,
+        "x": 0.52,
+        "y": 0.54,
+        "scale": 0.24,
         "facing": "right"
+      },
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
       }
     },
     "urano": {
@@ -276,21 +280,29 @@
       }
     },
     "fobos": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
         "x": 0.52,
         "y": 0.54,
-        "scale": 0.24,
+        "scale": 0.17,
         "facing": "right"
+      },
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
       }
     },
     "deimos": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
         "x": 0.52,
         "y": 0.54,
-        "scale": 0.24,
+        "scale": 0.16,
         "facing": "right"
+      },
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
       }
     }
   }
