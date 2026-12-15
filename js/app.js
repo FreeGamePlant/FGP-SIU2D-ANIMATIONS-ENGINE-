@@ -182,9 +182,9 @@
       if (!line) return;
       line = line.replace(/[;,]\s*$/, '').trim();
 
-      const smoothMatch = line.match(/^TRANSITION\\s*:\\s*("(?:\\\\.|[^"])*"|'(?:\\\\.|[^'])*')\\s*$/i);
-      const replacementMatch = line.match(/^TRANSITION\\s*:\\s*("(?:\\\\.|[^"])*"|'(?:\\\\.|[^'])*')\\s*\\[\\s*("(?:\\\\.|[^"])*"|'(?:\\\\.|[^'])*')\\s*,\\s*("(?:\\\\.|[^"])*"|'(?:\\\\.|[^'])*')\\s*\\]\\s*$/i);
-      if (/^TRANSITION\\s*:/i.test(line)) {
+      const smoothMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*$/i);
+      const replacementMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*,\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\\]\s*$/i);
+      if (/^TRANSITION\s*:/i.test(line)) {
         if (pendingTransition) {
           errors.push('Linha ' + (index + 1) + ': TRANSITION duplicado. Uma troca precisa de apenas uma declaração.');
           return;
