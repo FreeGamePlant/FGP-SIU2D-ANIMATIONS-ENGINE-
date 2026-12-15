@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
   <meta name="description" content="FGP SIU2D Animations Engine — composição de personagens por imagens, expressões e animação em Canvas.">
-  <title>FGP SIU2D Animations Engine · v3</title>
+  <title>FGP SIU2D Animations Engine · v3.1</title>
   <link rel="stylesheet" href="index.css?v=20261214-engine-v3-1">
-  <script src="js/app.js?v=20261214-engine-v3-2" defer></script>
+  <script src="js/app.js?v=20261215-engine-v3-1" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -16,7 +16,7 @@
         <span class="brand-mark">FGP</span>
         <span class="brand-copy"><strong>SIU2D ANIMATIONS ENGINE</strong><small>FREE GAME PLANT · IMAGE WORKSHOP</small></span>
       </a>
-      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v3.0.0</span></div>
+      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v3.1.0</span></div>
     </header>
 
     <main>
@@ -42,7 +42,7 @@
             <div class="editor-toolbar"><span class="language-pill">● SIU SCRIPT</span><span class="editor-hint">Uma instrução por linha</span></div>
             <label class="sr-only" for="script-input">Código SIU Script</label>
             <textarea id="script-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
-            <div class="editor-footer"><p>Comandos: <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code> e <code>DIRECIONAMENTO</code>. Toda FALA exige direcionamento: <code>esquerdo</code>, <code>nulo</code> ou <code>direito</code>. Duração opcional: <code>@2.5</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
+            <div class="editor-footer"><p>Comandos: <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code>, <code>DIRECIONAMENTO</code> e <code>TRANSITION</code>. Toda FALA exige direcionamento. Toda troca de personagem exige <code>TRANSITION: "suave";</code>. Duração opcional: <code>@2.5</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
             <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Carregando biblioteca de imagens...</span></div>
           </section>
 
