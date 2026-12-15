@@ -1,11 +1,11 @@
-/* FGP SIU2D Animations Engine v3.5.0 — Ceres calibration and faster transitions */
+/* FGP SIU2D Animations Engine v3.5.1 — Ceres calibration and faster transitions */
 (function () {
   'use strict';
 
   const MANIFEST_URL = 'assets/manifest.json';
   const STORAGE_SCRIPT = 'fgp-siu2d-script-v3';
   const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v2';
-  const STORAGE_CERES_CALIBRATION = 'fgp-siu2d-ceres-calibration-v1';
+  const STORAGE_CERES_CALIBRATION = 'fgp-siu2d-ceres-calibration-v2';
   const W = 1080;
   const H = 1920;
   const FPS = 30;
@@ -1215,17 +1215,19 @@
         }
       } catch (error) { /* Mantém as calibrações padrão se o armazenamento local estiver inválido. */ }
 
-      // Migra apenas o Ceres uma vez, sem descartar os ajustes salvos dos demais personagens.
-      const ceresFaceCalibration = { x: 0.555, y: 0.5, scale: 0.09, facing: 'right' };
+      // Corrige apenas o rosto de Ceres uma vez, preservando integralmente as posições locais dos demais.
+      const ceresFaceCalibration = { x: 0.555, y: 0.5, scale: 0.24, facing: 'right' };
       try {
-        if (localStorage.getItem(STORAGE_CERES_CALIBRATION) !== '1') {
+        if (localStorage.getItem(STORAGE_CERES_CALIBRATION) !== '2') {
           const ceresPositions = Object.assign({}, state.positions.ceres || {});
           ['normal', 'assustado', 'interessado', 'irritado'].forEach(function (expression) {
             ceresPositions[expression] = Object.assign({}, ceresFaceCalibration);
           });
           state.positions.ceres = ceresPositions;
-          localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(state.positions));
-          localStorage.setItem(STORAGE_CERES_CALIBRATION, '1');
+          const storedPositions = JSON.parse(localStorage.getItem(STORAGE_POSITIONS) || '{}') || {};
+          storedPositions.ceres = ceresPositions;
+          localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(storedPositions));
+          localStorage.setItem(STORAGE_CERES_CALIBRATION, '2');
         }
       } catch (error) {
         const ceresPositions = Object.assign({}, state.positions.ceres || {});
