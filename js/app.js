@@ -1,17 +1,19 @@
-/* FGP SIU2D Animations Engine v3.5.1 — Ceres calibration and faster transitions */
+/* FGP SIU2D Animations Engine v3.6.0 — normal faces and two-character transition cap */
 (function () {
   'use strict';
 
   const MANIFEST_URL = 'assets/manifest.json';
   const STORAGE_SCRIPT = 'fgp-siu2d-script-v3';
   const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v2';
-  const STORAGE_CERES_CALIBRATION = 'fgp-siu2d-face-calibration-v3';
+  const STORAGE_CERES_CALIBRATION = 'fgp-siu2d-face-calibration-v4';
   const W = 1080;
   const H = 1920;
   const FPS = 30;
   const CHARACTER_TRANSITION_DURATION = 0.45;
   // Cada etapa atravessa a tela em cerca de 8 quadros a 30 FPS.
   const REPLACEMENT_TRANSITION_DURATION = 0.28;
+  // Limite rígido: somente o personagem que sai e o que entra podem ser desenhados juntos.
+  const MAX_TRANSITION_CHARACTERS = 2;
   const IMAGE_LOAD_TIMEOUT_MS = 12000;
   const IMAGE_LOAD_CONCURRENCY = 4;
   // Ordem oficial usada para calcular o percurso e o sentido das transições.
@@ -70,6 +72,9 @@
         brabo: 'irritado', irritado: 'brabo'
       }[expression];
       if (alias) ref = character.expressions[alias];
+    }
+    if (ref === undefined && expression !== 'normal') {
+      ref = character.expressions.normal;
     }
     if (ref === undefined) return undefined;
     if (ref === null) return null;
@@ -492,9 +497,16 @@
     const face = resolveExpression(character, expression);
     if (!face) return;
     const open = type === 'fala' && (Math.sin(time * Math.PI * 2 * 4.6) > -0.12);
-    const path = open ? face.talk : face.pause;
-    const image = state.imageCache[path];
-    if (!image || !image.complete || !image.naturalWidth) return;
+    const preferredPath = open ? face.talk : face.pause;
+    const fallbackPath = open ? face.pause : face.talk;
+    const preferredImage = state.imageCache[preferredPath];
+    const fallbackImage = state.imageCache[fallbackPath];
+    const image = preferredImage && preferredImage.complete && preferredImage.naturalWidth
+      ? preferredImage
+      : fallbackImage && fallbackImage.complete && fallbackImage.naturalWidth
+        ? fallbackImage
+        : null;
+    if (!image) return;
     const position = getPosition(character, expression);
     // A escala é relativa à largura real da base; a proporção original do PNG é preservada.
     const width = baseWidth * position.scale;
@@ -663,8 +675,13 @@
       const sign = event.transitionDirection === 'left' ? -1 : 1;
 
       // Replacement: o anterior sai completamente; o próximo vem do lado oposto e para no centro.
-      drawCharacterLayer(outgoingEvent, elapsed, 1, sign * previousTravel * progress);
-      drawCharacterLayer(event, elapsed, 1, -sign * nextTravel * (1 - progress));
+      const transitionPair = [
+        { event: outgoingEvent, offset: sign * previousTravel * progress },
+        { event: event, offset: -sign * nextTravel * (1 - progress) }
+      ].slice(0, MAX_TRANSITION_CHARACTERS);
+      transitionPair.forEach(function (item) {
+        drawCharacterLayer(item.event, elapsed, 1, item.offset);
+      });
       drawEventOverlay(event);
     } else {
       // Sem transição: eventos do mesmo personagem entram imediatamente.
@@ -1215,30 +1232,30 @@
         }
       } catch (error) { /* Mantém as calibrações padrão se o armazenamento local estiver inválido. */ }
 
-      // Restaura os três rostos afetados sem alterar calibrações de qualquer outro personagem.
-      const faceCalibrations = {
-        ceres: { x: 0.555, y: 0.5, scale: 0.24, facing: 'right' },
+      // Aplica as coordenadas oficiais de Ceres, Fobos e Deimos uma única vez.
+      const normalFaceCalibration = {
+        ceres: { x: 0.52, y: 0.53, scale: 0.24, facing: 'right' },
         fobos: { x: 0.52, y: 0.54, scale: 0.17, facing: 'right' },
         deimos: { x: 0.52, y: 0.54, scale: 0.16, facing: 'right' }
       };
       try {
-        if (localStorage.getItem(STORAGE_CERES_CALIBRATION) !== '3') {
+        if (localStorage.getItem(STORAGE_CERES_CALIBRATION) !== '4') {
           const storedPositions = JSON.parse(localStorage.getItem(STORAGE_POSITIONS) || '{}') || {};
-          Object.keys(faceCalibrations).forEach(function (characterId) {
+          Object.keys(normalFaceCalibration).forEach(function (characterId) {
             const positions = Object.assign({}, state.positions[characterId] || {});
-            positions.normal = Object.assign({}, faceCalibrations[characterId]);
+            positions.normal = Object.assign({}, normalFaceCalibration[characterId]);
             state.positions[characterId] = positions;
             const storedCharacter = Object.assign({}, storedPositions[characterId] || {});
-            storedCharacter.normal = Object.assign({}, faceCalibrations[characterId]);
+            storedCharacter.normal = Object.assign({}, normalFaceCalibration[characterId]);
             storedPositions[characterId] = storedCharacter;
           });
           localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(storedPositions));
-          localStorage.setItem(STORAGE_CERES_CALIBRATION, '3');
+          localStorage.setItem(STORAGE_CERES_CALIBRATION, '4');
         }
       } catch (error) {
-        Object.keys(faceCalibrations).forEach(function (characterId) {
+        Object.keys(normalFaceCalibration).forEach(function (characterId) {
           const positions = Object.assign({}, state.positions[characterId] || {});
-          positions.normal = Object.assign({}, faceCalibrations[characterId]);
+          positions.normal = Object.assign({}, normalFaceCalibration[characterId]);
           state.positions[characterId] = positions;
         });
       }
