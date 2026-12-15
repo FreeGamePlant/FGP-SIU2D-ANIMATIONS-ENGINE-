@@ -1,4 +1,4 @@
-# SIU Script — versão 3.6.0
+# SIU Script — versão 3.7.0
 
 ## Comandos
 
@@ -8,12 +8,42 @@
 - `PERSONAGEM.DIRECIONAMENTO: "direito";` — direciona a face para a direita.
 - `PERSONAGEM.FALA: "Texto" @2.5;` — cria uma fala; duração é opcional.
 - `PERSONAGEM.PAUSA: 1.2;` — cria uma pausa com duração obrigatória.
-- `TRANSITION: "suave";` — prepara um crossfade para o próximo personagem.
-- `TRANSITION: "replacement"["personagem-anterior","próximo-personagem"];` — calcula automaticamente o percurso entre os dois personagens usando a ordem oficial dos astros.
+
+## As três transições
+
+### 1. Suave — crossfade
+
+```javascript
+TRANSITION: "suave";
+```
+
+Crossfade entre o personagem anterior e o próximo. Não recebe parâmetros e fica reservado para momentos especiais.
+
+### 2. Replacement — troca direta clássica
+
+```javascript
+TRANSITION: "replacement", ["Dir"];
+TRANSITION: "replacement", ["Esc"];
+```
+
+- `"Dir"`: personagem anterior sai pela direita; próximo entra pela esquerda.
+- `"Esc"`: personagem anterior sai pela esquerda; próximo entra pela direita.
+- Mostra somente os dois personagens da troca, sem astros intermediários.
+- Recupera a curva smoothstep original e duração de até 0,7 segundo.
+
+### 3. Rolling — percurso entre astros
+
+```javascript
+TRANSITION: "rolling", ["marte", "urano"];
+```
+
+Percorre a ordem oficial dos astros entre o personagem anterior e o próximo, inserindo os intermediários como eventos silenciosos sequenciais.
+- O primeiro identificador corresponde ao personagem anterior; o segundo, ao próximo.
+- O sentido do percurso é calculado automaticamente.
+- Cada etapa intermediária dura 0,28 segundo.
+- Mantém o comportamento automático introduzido na versão 3.3.
 
 ## Ordem oficial dos astros
-
-A engine usa esta sequência fixa para calcular os personagens intermediários e o sentido do movimento:
 
 1. Sol
 2. Mercúrio
@@ -32,42 +62,15 @@ A engine usa esta sequência fixa para calcular os personagens intermediários e
 
 A ordem é independente da ordem dos personagens no arquivo `manifest.json`.
 
-## Transição replacement automática
-
-A transição é declarada antes do evento do personagem de destino. O primeiro nome precisa corresponder ao personagem do evento anterior; o segundo precisa corresponder ao personagem do próximo evento.
-
-Exemplo:
-
-```javascript
-MARTE.DIRECIONAMENTO: "nulo";
-MARTE.FALA: "Tenho uma notícia." @2;
-
-TRANSITION: "replacement"["marte","urano"];
-
-URANO.DIRECIONAMENTO: "direito";
-URANO.FALA: "Eu ouvi meu nome?" @2;
-```
-
-Nesse exemplo, a engine insere automaticamente Ceres, Júpiter e Saturno entre Marte e Urano. Cada personagem intermediário aparece como um evento silencioso de passagem, com duração de 0,7 segundo, e é substituído pelo seguinte.
-
-O sentido também é automático:
-- Percorrendo a ordem de Sol até Plutão, o personagem anterior sai pela esquerda e o próximo entra pela direita.
-- Percorrendo a ordem inversa, o personagem anterior sai pela direita e o próximo entra pela esquerda.
-
-Não é mais necessário escrever `"Esc"` ou `"Dir"`.
-
 ## Regras gerais de transição
 
 - Sempre que o próximo evento pertencer a um personagem diferente, declare uma transição antes dele.
-- Use `"suave"` para crossfade simples.
-- Use `"replacement"["origem","destino"]` para percorrer automaticamente a ordem oficial.
+- Use `suave` para crossfade.
+- Use `replacement`, [`"Dir"`] ou [`"Esc"`] para troca direta.
+- Use `rolling`, [`"origem"`, `"destino"`] para percorrer os astros intermediários.
 - Não use transição entre fala e pausa do mesmo personagem.
 - Não use transição antes do primeiro personagem.
 - Não deixe uma transição sem um evento seguinte de outro personagem.
-- O personagem de origem informado deve ser o personagem do evento imediatamente anterior.
-- O personagem de destino informado deve ser o personagem do próximo evento.
-
-A transição replacement de cada etapa dura até 0,28 segundo (aproximadamente 8 quadros a 30 FPS) e ocorre dentro do tempo do evento, sem acrescentar duração extra à etapa. A curva ease-out cúbica inicia o movimento rapidamente e suaviza a chegada. Os eventos silenciosos intermediários acrescentam 0,28 segundo cada ao roteiro.
 
 ## Regra obrigatória de direcionamento
 
@@ -81,7 +84,7 @@ Os valores canônicos são exatamente:
 | `nulo` | A camada facial fica na orientação central/frontal, sem espelhamento. |
 | `direito` | A camada facial mantém a orientação padrão para a direita. |
 
-## Histórico da versão 3.3
+## Histórico da versão 3.3 — primeira versão de Rolling
 
 1. Definida a ordem oficial dos 14 astros.
 2. Adicionada a sintaxe de replacement com personagem de origem e destino.
@@ -138,3 +141,11 @@ Corrigida a expressão regular usada para interpretar sequências escapadas em s
 - A resolução de expressões usa o rosto normal como fallback quando uma expressão solicitada não está definida.
 - Se um dos quadros de boca (fala/pausa) não carregar, a engine usa o outro quadro disponível em vez de ocultar o rosto.
 - Limite rígido de dois personagens simultâneos durante replacement: somente o personagem que sai e o personagem que entra. Personagens intermediários continuam sequenciais.
+
+
+## v3.7.0 — três estilos de transição
+
+- Restaurado o Replacement clássico com direção manual Dir/Esc e troca direta entre dois personagens.
+- O percurso automático com personagens intermediários foi renomeado para Rolling.
+- Mantida a transição Suave como crossfade independente.
+- Replacement usa até 0,7 s; cada etapa de Rolling usa 0,28 s.
