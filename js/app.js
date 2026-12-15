@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.3.0 — ordered replacement transitions */
+/* FGP SIU2D Animations Engine v3.4.0 — resilient on-demand image loading */
 (function () {
   'use strict';
 
@@ -10,6 +10,8 @@
   const FPS = 30;
   const CHARACTER_TRANSITION_DURATION = 0.45;
   const REPLACEMENT_TRANSITION_DURATION = 0.7;
+  const IMAGE_LOAD_TIMEOUT_MS = 12000;
+  const IMAGE_LOAD_CONCURRENCY = 4;
   // Ordem oficial usada para calcular o percurso e o sentido das transições.
   const CHARACTER_ORDER = [
     'sol', 'mercurio', 'venus', 'terra', 'lua', 'deimos', 'fobos',
@@ -28,7 +30,8 @@
     imageCache: Object.create(null), imagePromises: Object.create(null), missingAssets: [],
     positions: Object.create(null), labCharacter: 'terra', labExpression: 'normal',
     recorder: null, recorderChunks: [], exportStream: null,
-    exportCancelled: false, exportStopTimer: 0, mediabunnyPromise: null
+    exportCancelled: false, exportStopTimer: 0, mediabunnyPromise: null,
+    analysisToken: 0
   };
 
   function normalizeToken(value) {
@@ -304,47 +307,116 @@
     node.append(icon, text);
   }
 
+  function rememberMissingAsset(src) {
+    if (state.missingAssets.indexOf(src) === -1) state.missingAssets.push(src);
+  }
+
   function loadImage(src) {
     if (!src) return Promise.resolve(null);
     if (state.imageCache[src]) return Promise.resolve(state.imageCache[src]);
     if (state.imagePromises[src]) return state.imagePromises[src];
-    state.imagePromises[src] = new Promise(function (resolve) {
+
+    let requestPromise;
+    requestPromise = new Promise(function (resolve) {
       const image = new Image();
-      image.onload = function () { state.imageCache[src] = image; resolve(image); };
-      image.onerror = function () { state.missingAssets.push(src); state.imageCache[src] = null; resolve(null); };
+      let settled = false;
+      let timeoutId = 0;
+
+      function finish(success) {
+        if (settled) return;
+        settled = true;
+        if (timeoutId) clearTimeout(timeoutId);
+        image.onload = null;
+        image.onerror = null;
+
+        if (success && image.naturalWidth > 0 && image.naturalHeight > 0) {
+          state.imageCache[src] = image;
+          state.missingAssets = state.missingAssets.filter(function (item) { return item !== src; });
+          resolve(image);
+          return;
+        }
+
+        state.imageCache[src] = null;
+        rememberMissingAsset(src);
+        if (state.imagePromises[src] === requestPromise) delete state.imagePromises[src];
+        resolve(null);
+      }
+
+      image.decoding = 'async';
+      image.onload = function () { finish(true); };
+      image.onerror = function () { finish(false); };
+      timeoutId = setTimeout(function () {
+        try { image.src = ''; } catch (error) {}
+        finish(false);
+      }, IMAGE_LOAD_TIMEOUT_MS);
       image.src = src;
     });
-    return state.imagePromises[src];
+
+    state.imagePromises[src] = requestPromise;
+    return requestPromise;
   }
 
-  function collectImagePaths() {
+  async function loadImagesWithLimit(paths, onProgress, concurrency) {
+    const uniquePaths = Array.from(new Set((paths || []).filter(Boolean)));
+    if (!uniquePaths.length) return { loaded: 0, missing: [], total: 0 };
+
+    let cursor = 0;
+    let completed = 0;
+    let loaded = 0;
+    const missing = [];
+    const workerCount = Math.max(1, Math.min(uniquePaths.length, concurrency || IMAGE_LOAD_CONCURRENCY));
+
+    async function worker() {
+      while (true) {
+        const index = cursor;
+        cursor += 1;
+        if (index >= uniquePaths.length) return;
+
+        const path = uniquePaths[index];
+        let image = null;
+        try { image = await loadImage(path); } catch (error) { image = null; }
+        if (image) loaded += 1;
+        else missing.push(path);
+
+        completed += 1;
+        if (typeof onProgress === 'function') onProgress(completed, uniquePaths.length, path, Boolean(image));
+      }
+    }
+
+    await Promise.all(Array.from({ length: workerCount }, worker));
+    return { loaded: loaded, missing: missing, total: uniquePaths.length };
+  }
+
+  function collectEventImagePaths(events) {
     const paths = [];
-    state.characters.forEach(function (character) {
-      paths.push(character.base);
-      Object.keys(character.expressions || {}).forEach(function (key) {
-        const face = resolveExpression(character, key);
-        if (face) { paths.push(face.talk); paths.push(face.pause); }
-      });
-    });
-    Object.keys(state.manifest.sharedExpressions).forEach(function (key) {
-      const face = state.manifest.sharedExpressions[key];
-      paths.push(face.talk, face.pause);
+    (events || []).forEach(function (event) {
+      const character = state.characters.find(function (item) { return item.id === event.characterId; });
+      if (!character) return;
+      if (character.base) paths.push(character.base);
+      if (character.face === false) return;
+      const face = resolveExpression(character, event.expression);
+      if (face) paths.push(face.talk, face.pause);
     });
     return Array.from(new Set(paths.filter(Boolean)));
   }
 
-  async function preloadLibrary() {
-    const paths = collectImagePaths();
-    let loaded = 0;
-    await Promise.all(paths.map(async function (path) {
-      const image = await loadImage(path);
-      if (image) loaded += 1;
-    }));
-    const missing = state.missingAssets.length;
-    $('asset-notice').classList.toggle('assets-loaded', missing === 0);
-    $('asset-notice').querySelector('strong').textContent = missing ? 'Biblioteca com arquivos ausentes' : 'Biblioteca de imagens pronta';
-    $('asset-notice').querySelector('p').textContent = loaded + ' imagens carregadas' + (missing ? ' · ' + missing + ' arquivo(s) não encontrado(s).' : ' · JPG e PNG transparentes preparados.');
-    return { loaded: loaded, missing: missing, total: paths.length };
+  function updateAssetNotice(title, description, status) {
+    const node = $('asset-notice');
+    node.classList.toggle('assets-loaded', status === 'success');
+    node.classList.toggle('assets-warning', status === 'warning');
+    node.querySelector('strong').textContent = title;
+    node.querySelector('p').textContent = description;
+  }
+
+  async function ensureLabAssets() {
+    const character = state.characters.find(function (item) { return item.id === state.labCharacter; });
+    if (!character) return;
+    const expression = state.labExpression;
+    const face = character.face === false ? null : resolveExpression(character, expression);
+    const paths = [character.base];
+    if (face) paths.push(face.talk, face.pause);
+    await loadImagesWithLimit(paths, null, 3);
+    if (state.labCharacter === character.id && state.labExpression === expression) renderLab();
   }
 
   function getPosition(character, expression) {
@@ -674,7 +746,15 @@
     state.characters.forEach(function (character) {
       const card = document.createElement('article'); card.className = 'character-card';
       const thumb = document.createElement('div'); thumb.className = 'character-thumb';
-      const image = document.createElement('img'); image.src = character.base; image.alt = 'Base de ' + character.name;
+      const image = document.createElement('img');
+      image.src = character.base;
+      image.alt = 'Base de ' + character.name;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('error', function () {
+        image.classList.add('asset-missing');
+        image.alt = 'Imagem indisponível: ' + character.name;
+      }, { once: true });
       thumb.append(image);
       const heading = document.createElement('div'); heading.className = 'character-card-heading';
       const dot = document.createElement('span'); dot.className = 'planet-dot'; dot.style.background = character.color;
@@ -728,35 +808,80 @@
     $('current-time').textContent = '00:00.0 / ' + formatTime(state.totalDuration);
   }
 
-  function analyzeScript() {
+  async function analyzeScript() {
+    const token = ++state.analysisToken;
     stopPlayback(false);
+    $('analyze-button').disabled = false;
+    $('analyze-button').textContent = 'Analisar roteiro';
+
     const result = parseScript($('script-input').value);
     if (result.errors.length) {
-      state.events = []; state.totalDuration = 0; renderTimeline(); updateStats();
-      $('play-button').disabled = true; $('stop-button').disabled = true; $('export-button').disabled = true;
       setDiagnostics(result.errors[0] + (result.errors.length > 1 ? ' (+' + (result.errors.length - 1) + ' erro(s))' : ''), 'error');
-      drawFrame(null, 0); return false;
+      $('play-button').disabled = !state.events.length;
+      $('stop-button').disabled = true;
+      $('export-button').disabled = !state.events.length;
+      return false;
     }
     if (!result.events.length) {
-      state.events = []; state.totalDuration = 0; renderTimeline(); updateStats();
-      $('play-button').disabled = true; $('export-button').disabled = true;
-      setDiagnostics('Nenhum comando de animação encontrado.', 'error'); drawFrame(null, 0); return false;
+      setDiagnostics('Nenhum comando de animação encontrado. A última prévia válida foi preservada.', 'error');
+      $('play-button').disabled = !state.events.length;
+      $('export-button').disabled = !state.events.length;
+      $('stop-button').disabled = true;
+      return false;
     }
-    state.events = result.events; state.totalDuration = result.totalDuration;
-    renderTimeline(); updateStats();
-    $('stage-placeholder').classList.add('hidden');
-    setActiveEvent(state.events[0]); drawFrame(state.events[0], 0);
-    $('play-button').disabled = false; $('export-button').disabled = false;
-    const missingUsed = [];
-    state.events.forEach(function (event) {
-      const c = state.characters.find(function (item) { return item.id === event.characterId; });
-      if (!state.imageCache[c.base]) missingUsed.push(c.base);
-      const face = resolveExpression(c, event.expression);
-      if (face && (!state.imageCache[face.talk] || !state.imageCache[face.pause])) missingUsed.push(face.talk);
-    });
-    if (missingUsed.length) setDiagnostics('Roteiro analisado, mas há imagens ausentes. Confira os caminhos na biblioteca.', 'error');
-    else setDiagnostics(state.events.length + ' evento(s) preparado(s). Bases e expressões estão prontas para composição.', 'success');
-    return true;
+
+    const paths = collectEventImagePaths(result.events);
+    $('analyze-button').disabled = true;
+    $('analyze-button').textContent = 'Carregando imagens...';
+    $('play-button').disabled = true;
+    $('stop-button').disabled = true;
+    $('export-button').disabled = true;
+    updateAssetNotice('Preparando imagens do roteiro', 'Carregando somente os arquivos necessários, com limite de conexões e tempo máximo por imagem.', 'loading');
+    setDiagnostics('Sintaxe válida. Preparando ' + paths.length + ' arquivo(s) de imagem...', 'info');
+
+    try {
+      const summary = await loadImagesWithLimit(paths, function (done, total, path, success) {
+        if (token !== state.analysisToken) return;
+        $('analyze-button').textContent = 'Imagens ' + done + '/' + total;
+        setDiagnostics('Carregando imagens do roteiro: ' + done + '/' + total + (success ? ' · arquivo pronto.' : ' · arquivo indisponível; tentando continuar.'), 'info');
+      }, IMAGE_LOAD_CONCURRENCY);
+
+      if (token !== state.analysisToken) return false;
+
+      state.events = result.events;
+      state.totalDuration = result.totalDuration;
+      renderTimeline();
+      updateStats();
+      $('stage-placeholder').classList.add('hidden');
+      setActiveEvent(state.events[0]);
+      drawFrame(state.events[0], 0);
+      $('play-button').disabled = false;
+      $('export-button').disabled = false;
+
+      if (summary.missing.length) {
+        const names = summary.missing.slice(0, 2).map(function (path) { return path.split('/').pop(); }).join(', ');
+        const suffix = summary.missing.length > 2 ? ' e mais ' + (summary.missing.length - 2) : '';
+        updateAssetNotice('Imagens parcialmente disponíveis', summary.loaded + '/' + summary.total + ' carregadas · ' + summary.missing.length + ' indisponível(is).', 'warning');
+        setDiagnostics('Roteiro válido e pronto. ' + summary.missing.length + ' imagem(ns) não carregaram (' + names + suffix + '). A prévia usará marcadores visuais nesses pontos; tente analisar novamente quando a conexão estiver estável.', 'info');
+      } else {
+        updateAssetNotice('Imagens do roteiro prontas', summary.loaded + ' arquivo(s) carregado(s) sem falhas.', 'success');
+        setDiagnostics(state.events.length + ' evento(s) preparado(s). Todas as imagens necessárias estão prontas para composição.', 'success');
+      }
+      return true;
+    } catch (error) {
+      if (token === state.analysisToken) {
+        updateAssetNotice('Falha ao preparar imagens', 'A análise não ficou presa. Tente novamente; os caminhos e detalhes da falha foram preservados no aviso.', 'warning');
+        setDiagnostics('Não foi possível preparar as imagens do roteiro: ' + (error && error.message ? error.message : 'erro desconhecido') + '.', 'error');
+        $('play-button').disabled = !state.events.length;
+        $('export-button').disabled = !state.events.length;
+      }
+      return false;
+    } finally {
+      if (token === state.analysisToken) {
+        $('analyze-button').disabled = false;
+        $('analyze-button').textContent = 'Analisar roteiro';
+      }
+    }
   }
 
   function findEventAt(time) {
@@ -957,6 +1082,7 @@
     const character = state.characters.find(function (c) { return c.id === id; });
     state.labExpression = Object.keys(character.expressions || {})[0] || 'normal';
     populateLabExpressions();
+    ensureLabAssets();
   }
 
   function updateLabFromSliders() {
@@ -1014,6 +1140,15 @@
     $('export-button').addEventListener('click', exportAnimation);
     $('script-input').addEventListener('input', function () {
       try { localStorage.setItem(STORAGE_SCRIPT, $('script-input').value); } catch (error) {}
+      if ($('analyze-button').disabled) {
+        state.analysisToken += 1;
+        $('analyze-button').disabled = false;
+        $('analyze-button').textContent = 'Analisar roteiro';
+        $('play-button').disabled = !state.events.length;
+        $('export-button').disabled = !state.events.length;
+        $('stop-button').disabled = true;
+        setDiagnostics('Roteiro alterado durante o carregamento. A análise anterior foi cancelada; clique novamente em Analisar roteiro.', 'info');
+      }
     });
     $('timeline-list').addEventListener('click', function (event) {
       const item = event.target.closest('.timeline-item');
@@ -1027,11 +1162,11 @@
       button.addEventListener('click', function () {
         document.querySelectorAll('.tab-button').forEach(function (b) { b.classList.toggle('active', b === button); });
         document.querySelectorAll('.tab-panel').forEach(function (panel) { panel.classList.toggle('active', panel.id === 'tab-' + button.dataset.tab); });
-        if (button.dataset.tab === 'lab') renderLab();
+        if (button.dataset.tab === 'lab') { renderLab(); ensureLabAssets(); }
       });
     });
     $('lab-character').addEventListener('change', function () { setLabCharacter(this.value); });
-    $('lab-expression').addEventListener('change', function () { state.labExpression = this.value; updateLabControls(); renderLab(); });
+    $('lab-expression').addEventListener('change', function () { state.labExpression = this.value; updateLabControls(); renderLab(); ensureLabAssets(); });
     $('lab-mouth').addEventListener('change', renderLab);
     ['lab-x', 'lab-y', 'lab-scale', 'lab-facing', 'lab-base-size', 'lab-base-x', 'lab-base-y'].forEach(function (id) {
       $(id).addEventListener('input', updateLabFromSliders);
@@ -1088,9 +1223,8 @@
       try { savedScript = localStorage.getItem(STORAGE_SCRIPT) || ''; } catch (error) {}
       $('script-input').value = savedScript || '';
       drawFrame(null, 0);
-      const summary = await preloadLibrary();
-      if (summary.missing) setDiagnostics(summary.loaded + ' imagens carregadas; ' + summary.missing + ' ausentes. Verifique a biblioteca.', 'error');
-      else setDiagnostics('Biblioteca pronta: ' + summary.loaded + ' imagens carregadas. Escreva ou carregue um roteiro.', 'success');
+      updateAssetNotice('Carregamento sob demanda', 'A engine carrega somente as imagens usadas no roteiro ou no Position Lab.', 'loading');
+      setDiagnostics('Engine pronta. Escreva ou carregue um roteiro para validar e preparar os arquivos necessários.', 'success');
       if ($('script-input').value.trim()) analyzeScript();
     } catch (error) {
       setDiagnostics('Não foi possível iniciar a engine: ' + error.message + '. Abra pelo GitHub Pages ou por um servidor HTTP local.', 'error');
