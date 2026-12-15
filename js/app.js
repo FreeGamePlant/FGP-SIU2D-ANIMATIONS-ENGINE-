@@ -447,12 +447,30 @@
     const base = state.imageCache[character.base];
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-    ctx.translate(Number(offsetX) || 0, 0);
+    const horizontalOffset = Number(offsetX) || 0;
+    ctx.translate(horizontalOffset, 0);
 
     const maxBaseSize = 850 * getCharacterSize(character);
     const basePosition = getBasePosition(character);
+    const bob = Math.sin(elapsed * 2.1) * 11;
+
+    // Squash & Stretch: corpo e expressão são deformados juntos durante a fala.
+    // O pulso comprime levemente na vertical e expande na horizontal, retornando
+    // suavemente ao formato original entre os pulsos.
+    const speechPulse = event.type === 'fala'
+      ? Math.max(0, Math.sin(elapsed * Math.PI * 2 * 3.2))
+      : 0;
+    const squashX = 1 + speechPulse * 0.045;
+    const squashY = 1 - speechPulse * 0.065;
+    const transformCenterX = W * basePosition.x + horizontalOffset;
+    const transformCenterY = H * basePosition.y + bob;
+
+    ctx.translate(transformCenterX, transformCenterY);
+    ctx.scale(squashX, squashY);
+    ctx.translate(-transformCenterX, -transformCenterY);
+
     const baseX = W * basePosition.x - maxBaseSize / 2;
-    const baseY = H * basePosition.y - maxBaseSize / 2 + Math.sin(elapsed * 2.1) * 11;
+    const baseY = transformCenterY - maxBaseSize / 2;
     let baseRect = null;
 
     if (base && base.complete && base.naturalWidth) {
