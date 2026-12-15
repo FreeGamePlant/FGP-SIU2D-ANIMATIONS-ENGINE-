@@ -1,4 +1,4 @@
-# SIU Script — versão 3.5.2
+# SIU Script — versão 3.6.0
 
 ## Comandos
 
@@ -129,3 +129,12 @@ Corrigida a expressão regular usada para interpretar sequências escapadas em s
 1. Restaurada a escala facial de Ceres para 24%, Fobos para 17% e Deimos para 16%.
 2. Reaplicadas as posições normais de cada rosto, preservando o restante das calibrações locais.
 3. A migração de execução única altera somente os registros normais de Ceres, Fobos e Deimos; não sobrescreve os demais personagens nem as outras expressões.
+
+
+## v3.6.0 — rostos normais e limite de transição
+
+- Aplicadas as coordenadas normais oficiais fornecidas para Ceres (X 52%, Y 53%, escala 24%), Fobos (X 52%, Y 54%, escala 17%) e Deimos (X 52%, Y 54%, escala 16%).
+- A migração local v4 atualiza somente a posição normal desses três personagens e preserva as demais calibrações.
+- A resolução de expressões usa o rosto normal como fallback quando uma expressão solicitada não está definida.
+- Se um dos quadros de boca (fala/pausa) não carregar, a engine usa o outro quadro disponível em vez de ocultar o rosto.
+- Limite rígido de dois personagens simultâneos durante replacement: somente o personagem que sai e o personagem que entra. Personagens intermediários continuam sequenciais.
