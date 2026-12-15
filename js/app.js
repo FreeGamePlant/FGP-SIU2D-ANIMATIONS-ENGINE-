@@ -175,7 +175,7 @@
       if (command === 'PAUSA') {
         const duration = parseDuration(raw);
         if (!duration) { errors.push('Linha ' + (index + 1) + ': PAUSA precisa de uma duração, por exemplo 1.5.'); return; }
-        addEvent(character, 'pausa', expressions[character.id], duration, '', facings[character.id], index + 1);
+        addEvent(character, 'pausa', expressions[character.id], duration, '', 'center', index + 1);
         return;
       }
 
