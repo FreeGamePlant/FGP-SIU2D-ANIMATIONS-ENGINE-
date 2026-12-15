@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.2.0 — suave and replacement transitions */
+/* FGP SIU2D Animations Engine v3.2.1 — suave and replacement transitions */
 (function () {
   'use strict';
 
