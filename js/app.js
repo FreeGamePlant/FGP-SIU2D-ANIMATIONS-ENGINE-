@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.4.0 — resilient on-demand image loading */
+/* FGP SIU2D Animations Engine v3.4.1 — resilient on-demand image loading */
 (function () {
   'use strict';
 
@@ -97,7 +97,7 @@
     const quote = value[0];
     if ((quote !== '"' && quote !== "'") || value[value.length - 1] !== quote) return null;
     return value.slice(1, -1).replace(/\\n/g, '\n').replace(/\\r/g, '\r')
-      .replace(/\\(["'\\])/g, '$1');
+      .replace(/\\t/g, '\t').replace(/\\(["'\\])/g, '$1');
   }
 
   function parseDuration(raw) {
