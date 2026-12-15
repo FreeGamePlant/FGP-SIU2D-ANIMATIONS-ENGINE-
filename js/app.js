@@ -3,7 +3,7 @@
   'use strict';
 
   const MANIFEST_URL = 'assets/manifest.json';
-  const STORAGE_SCRIPT = 'fgp-siu2d-script-v2';
+  const STORAGE_SCRIPT = 'fgp-siu2d-script-v3';
   const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v2';
   const W = 1080;
   const H = 1920;
@@ -261,7 +261,7 @@
   function getPosition(character, expression) {
     const saved = state.positions[character.id] && state.positions[character.id][expression];
     const defaults = character.calibration || { x: 0.5, y: 0.45, scale: 0.48 };
-    return saved || { x: defaults.x, y: defaults.y, scale: defaults.scale, facing: 'right' };
+    return saved || { x: defaults.x, y: defaults.y, scale: defaults.scale, facing: 'center' };
   }
 
   // Multiplicador global de escala: amplia astro e rosto juntos, preservando a calibração.
@@ -276,8 +276,8 @@
   function getBasePosition(character) {
     const saved = state.positions[character.id] && state.positions[character.id]._basePosition;
     return {
-      x: Math.max(0, Math.min(1, Number(saved && saved.x) || 0.5)),
-      y: Math.max(0, Math.min(1, Number(saved && saved.y) || 0.5))
+      x: Math.max(0, Math.min(1, saved && Number.isFinite(Number(saved.x)) ? Number(saved.x) : 0.5)),
+      y: Math.max(0, Math.min(1, saved && Number.isFinite(Number(saved.y)) ? Number(saved.y) : 0.5))
     };
   }
 
@@ -375,6 +375,12 @@
     const character = state.characters.find(function (c) { return c.id === event.characterId; });
     if (!character) return;
     const base = state.imageCache[character.base];
+    const eventElapsed = Math.max(0, elapsed - event.startTime);
+    const transitionAlpha = (state.playing || state.exporting)
+      ? Math.max(0, Math.min(1, eventElapsed / 0.16, (event.duration - eventElapsed) / 0.10))
+      : 1;
+    ctx.save();
+    ctx.globalAlpha = transitionAlpha;
     const maxBaseSize = 850 * getCharacterSize(character);
     const basePosition = getBasePosition(character);
     const baseX = W * basePosition.x - maxBaseSize / 2;
@@ -395,6 +401,7 @@
     ctx.fillText(character.name.toUpperCase(), W / 2, 63, W - 90);
     ctx.restore();
     drawSubtitle(event);
+    ctx.restore();
   }
 
   function renderLab() {
@@ -446,7 +453,7 @@
     $('lab-x-value').textContent = $('lab-x').value + '%';
     $('lab-y-value').textContent = $('lab-y').value + '%';
     $('lab-scale-value').textContent = $('lab-scale').value + '%';
-    $('lab-facing').value = p.facing || 'right';
+    $('lab-facing').value = p.facing || 'center';
   }
 
   function populateLabExpressions() {
@@ -840,7 +847,7 @@
       $('lab-save-note').textContent = 'Ajuste original restaurado para ' + character.name + '.';
     });
     $('lab-export').addEventListener('click', function () {
-      downloadText('FGP-SIU2D-position-map.json', JSON.stringify({ version: '2.0.0', coordinateSpace: 'normalized-to-character-base', positions: state.positions }, null, 2));
+      downloadText('FGP-SIU2D-position-map-v3.json', JSON.stringify({ version: '3.0.0', coordinateSpace: 'normalized-to-canvas-and-character-base', positions: state.positions }, null, 2));
     });
   }
 
