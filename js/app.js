@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v2.0.0 — image layers + Canvas renderer */
+/* FGP SIU2D Animations Engine v3.0.0 — image layers + Canvas renderer */
 (function () {
   'use strict';
 
