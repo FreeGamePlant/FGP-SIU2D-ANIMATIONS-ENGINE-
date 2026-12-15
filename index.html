@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
   <meta name="description" content="FGP SIU2D Animations Engine — composição de personagens por imagens, expressões e animação em Canvas.">
-  <title>FGP SIU2D Animations Engine · v2</title>
-  <link rel="stylesheet" href="index.css?v=20261214-netuno-face-fix1">
-  <script src="js/app.js?v=20261214-netuno-face-fix1" defer></script>
+  <title>FGP SIU2D Animations Engine · v3</title>
+  <link rel="stylesheet" href="index.css?v=20261214-engine-v3-1">
+  <script src="js/app.js?v=20261214-engine-v3-1" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -16,7 +16,7 @@
         <span class="brand-mark">FGP</span>
         <span class="brand-copy"><strong>SIU2D ANIMATIONS ENGINE</strong><small>FREE GAME PLANT · IMAGE WORKSHOP</small></span>
       </a>
-      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v2.0.0</span></div>
+      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v3.0.0</span></div>
     </header>
 
     <main>
@@ -42,7 +42,7 @@
             <div class="editor-toolbar"><span class="language-pill">● SIU SCRIPT</span><span class="editor-hint">Uma instrução por linha</span></div>
             <label class="sr-only" for="script-input">Código SIU Script</label>
             <textarea id="script-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
-            <div class="editor-footer"><p>Comandos: <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code> e <code>OLHAR</code>. Duração opcional: <code>@2.5</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
+            <div class="editor-footer"><p>Comandos: <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code> e <code>DIRECIONAMENTO</code>. Toda FALA exige direcionamento: <code>esquerdo</code>, <code>nulo</code> ou <code>direito</code>. Duração opcional: <code>@2.5</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
             <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Carregando biblioteca de imagens...</span></div>
           </section>
 
@@ -85,10 +85,12 @@
               <div class="range-control"><div><label for="lab-x">Posição X</label><output id="lab-x-value">50%</output></div><input id="lab-x" type="range" min="0" max="100" value="50"></div>
               <div class="range-control"><div><label for="lab-y">Posição Y</label><output id="lab-y-value">45%</output></div><input id="lab-y" type="range" min="0" max="100" value="45"></div>
               <div class="range-control"><div><label for="lab-base-size">Tamanho do astro</label><output id="lab-base-size-value">100%</output></div><input id="lab-base-size" type="range" min="40" max="125" value="100"></div>
+              <div class="range-control"><div><label for="lab-base-x">Posição X do astro</label><output id="lab-base-x-value">50%</output></div><input id="lab-base-x" type="range" min="0" max="100" value="50"></div>
+              <div class="range-control"><div><label for="lab-base-y">Posição Y do astro</label><output id="lab-base-y-value">50%</output></div><input id="lab-base-y" type="range" min="0" max="100" value="50"></div>
               <div class="range-control"><div><label for="lab-scale">Zoom do rosto</label><output id="lab-scale-value">48%</output></div><input id="lab-scale" type="range" min="5" max="160" value="48"></div>
-              <label>Orientação<select id="lab-facing"><option value="right">Virado para direita</option><option value="left">Virado para esquerda</option></select></label>
+              <label>Orientação de referência<select id="lab-facing"><option value="center">Centro / frontal</option><option value="right">Virado para direita</option><option value="left">Virado para esquerda</option></select></label>
               <div class="lab-actions"><button class="button button-primary" id="lab-reset" type="button">Restaurar expressão</button><button class="button button-secondary" id="lab-export" type="button">Exportar mapa JSON</button></div>
-              <p class="lab-save-note" id="lab-save-note">O tamanho do astro é independente por personagem; o rosto acompanha a base. Os ajustes são salvos automaticamente neste navegador.</p>
+              <p class="lab-save-note" id="lab-save-note">O tamanho e a posição do astro são independentes por personagem; o rosto mantém sua calibração própria. Os ajustes são salvos automaticamente neste navegador.</p>
             </div>
           </div>
         </section>
@@ -99,7 +101,7 @@
       </section>
     </main>
 
-    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v2.0.0</span></footer>
+    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v3.0.0</span></footer>
   </div>
 </body>
 </html>
