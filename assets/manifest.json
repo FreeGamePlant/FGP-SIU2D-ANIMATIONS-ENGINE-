@@ -223,7 +223,10 @@
         "scale": 0.48
       },
       "expressions": {
-        "normal": "shared:marte-mercurio",
+        "normal": {
+          "talk": "assets/expressions/shared/marte-mercurio/fala.png",
+          "pause": "assets/expressions/shared/marte-mercurio/pausa.png"
+        },
         "assustado": "shared:assustado",
         "interessado": "shared:interessado",
         "irritado": "shared:irritado"
