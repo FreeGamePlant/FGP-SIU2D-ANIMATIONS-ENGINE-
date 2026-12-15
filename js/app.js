@@ -292,7 +292,7 @@
     const paths = [];
     state.characters.forEach(function (character) {
       paths.push(character.base);
-      Object.keys(character.expressions).forEach(function (key) {
+      Object.keys(character.expressions || {}).forEach(function (key) {
         const face = resolveExpression(character, key);
         if (face) { paths.push(face.talk); paths.push(face.pause); }
       });
@@ -627,12 +627,12 @@
     const character = state.characters.find(function (c) { return c.id === state.labCharacter; });
     const select = $('lab-expression');
     select.replaceChildren();
-    Object.keys(character.expressions).forEach(function (key) {
+    Object.keys(character.expressions || {}).forEach(function (key) {
       const option = document.createElement('option');
       option.value = key; option.textContent = formatLabel(key);
       select.append(option);
     });
-    if (!character.expressions[state.labExpression]) state.labExpression = Object.keys(character.expressions)[0];
+    if (!character.expressions[state.labExpression]) state.labExpression = Object.keys(character.expressions || {})[0];
     select.value = state.labExpression;
     updateLabControls();
     renderLab();
@@ -652,7 +652,7 @@
       const name = document.createElement('strong'); name.textContent = character.name;
       heading.append(dot, name);
       const tags = document.createElement('div'); tags.className = 'expression-tags';
-      Object.keys(character.expressions).forEach(function (expression) {
+      Object.keys(character.expressions || {}).forEach(function (expression) {
         const tag = document.createElement('span'); tag.className = 'expression-tag'; tag.textContent = formatLabel(expression); tags.append(tag);
       });
       card.append(thumb, heading, tags); grid.append(card);
@@ -926,7 +926,7 @@
   function setLabCharacter(id) {
     state.labCharacter = id;
     const character = state.characters.find(function (c) { return c.id === id; });
-    state.labExpression = Object.keys(character.expressions)[0] || 'normal';
+    state.labExpression = Object.keys(character.expressions || {})[0] || 'normal';
     populateLabExpressions();
   }
 
