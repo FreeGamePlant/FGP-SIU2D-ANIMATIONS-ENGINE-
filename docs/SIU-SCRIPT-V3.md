@@ -1,4 +1,4 @@
-# SIU Script — versão 3.5.1
+# SIU Script — versão 3.5.2
 
 ## Comandos
 
@@ -122,3 +122,10 @@ Corrigida a expressão regular usada para interpretar sequências escapadas em s
 1. Restaurada a escala facial de Ceres para 24%, mantendo o reposicionamento horizontal e vertical.
 2. A migração de Ceres agora altera somente o registro de Ceres no armazenamento local; calibrações locais de Fobos, Deimos e todos os outros personagens são preservadas.
 3. Confirmado no manifesto que Fobos e Deimos continuam com rosto ativo e usam a expressão compartilhada `jupiter-urano` como expressão normal.
+
+
+## Correção 3.5.2 — restauração dos rostos
+
+1. Restaurada a escala facial de Ceres para 24%, Fobos para 17% e Deimos para 16%.
+2. Reaplicadas as posições normais de cada rosto, preservando o restante das calibrações locais.
+3. A migração de execução única altera somente os registros normais de Ceres, Fobos e Deimos; não sobrescreve os demais personagens nem as outras expressões.
