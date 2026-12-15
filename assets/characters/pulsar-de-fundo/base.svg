@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254">
+  <defs>
+    <linearGradient id="beam" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#72aaff" stop-opacity="0"/>
+      <stop offset="0.18" stop-color="#86baff" stop-opacity="0.42"/>
+      <stop offset="0.5" stop-color="#d7efff" stop-opacity="0.95"/>
+      <stop offset="0.82" stop-color="#86baff" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#72aaff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="core">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.22" stop-color="#e7f7ff"/>
+      <stop offset="0.48" stop-color="#8eb8ff"/>
+      <stop offset="1" stop-color="#416dff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <filter id="coreGlow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+  </defs>
+  <path d="M70 1184 L1184 70" stroke="#6eaaff" stroke-width="42" stroke-linecap="round" opacity=".22" filter="url(#softGlow)"/>
+  <path d="M70 1184 L1184 70" stroke="url(#beam)" stroke-width="17" stroke-linecap="round" opacity=".88"/>
+  <path d="M70 1184 L1184 70" stroke="#d9f0ff" stroke-width="3.5" stroke-linecap="round" opacity=".75"/>
+  <circle cx="627" cy="627" r="58" fill="#719bff" opacity=".8" filter="url(#coreGlow)"/>
+  <circle cx="627" cy="627" r="42" fill="url(#core)"/>
+  <circle cx="627" cy="627" r="12" fill="#ffffff"/>
+</svg>
