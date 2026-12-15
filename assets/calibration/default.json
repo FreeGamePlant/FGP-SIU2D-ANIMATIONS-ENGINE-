@@ -247,8 +247,8 @@
     "ceres": {
       "_baseSize": 1.25,
       "normal": {
-        "x": 0.555,
-        "y": 0.5,
+        "x": 0.52,
+        "y": 0.53,
         "scale": 0.24,
         "facing": "right"
       },
