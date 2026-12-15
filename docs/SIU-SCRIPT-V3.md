@@ -1,4 +1,4 @@
-# SIU Script — versão 3.3
+# SIU Script — versão 3.4
 
 ## Comandos
 
@@ -89,3 +89,15 @@ Os valores canônicos são exatamente:
 4. O sentido de entrada e saída é calculado pela posição de cada astro na ordem.
 5. Removida a necessidade de informar manualmente `Esc` ou `Dir`.
 6. Mantida a transição `suave` para crossfade.
+
+
+## Histórico da versão 3.4 — carregamento resiliente de imagens
+
+1. Removido o carregamento obrigatório de toda a biblioteca durante a inicialização.
+2. A análise identifica os arquivos realmente utilizados pelo roteiro e carrega apenas esses recursos.
+3. O carregamento é limitado a quatro imagens simultâneas para reduzir picos de requisições, especialmente em dispositivos móveis.
+4. Cada imagem possui limite de 12 segundos; uma falha ou requisição pendurada é reportada sem bloquear a análise indefinidamente.
+5. Imagens ausentes usam o fallback visual da composição, e a análise informa os nomes dos arquivos que falharam.
+6. A análise é transacional: um roteiro novo só substitui a última prévia válida depois que a sintaxe é aprovada e os recursos são preparados.
+7. Editar o roteiro durante o carregamento cancela a atualização pendente, evitando que uma análise antiga sobrescreva a mais recente.
+8. Miniaturas da Asset Library usam carregamento tardio; o Position Lab prepara apenas os arquivos do personagem selecionado.
