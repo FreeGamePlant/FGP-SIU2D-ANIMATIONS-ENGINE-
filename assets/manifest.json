@@ -1,5 +1,5 @@
 {
-  "version": "3.4.1",
+  "version": "3.5.0",
   "canvas": {
     "width": 1080,
     "height": 1920,
@@ -260,9 +260,9 @@
       "color": "#a9a9a9",
       "base": "ceres.jpg",
       "calibration": {
-        "x": 0.5,
-        "y": 0.45,
-        "scale": 0.48
+        "x": 0.555,
+        "y": 0.5,
+        "scale": 0.09
       },
       "expressions": {
         "normal": "shared:interessado",
