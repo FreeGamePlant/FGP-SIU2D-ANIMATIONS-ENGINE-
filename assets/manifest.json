@@ -1,5 +1,5 @@
 {
-  "version": "3.2.2",
+  "version": "3.3.0",
   "canvas": {
     "width": 1080,
     "height": 1920,
@@ -305,6 +305,22 @@
         "assustado": "shared:assustado",
         "interessado": "shared:interessado",
         "irritado": "shared:irritado"
+      }
+    },
+    {
+      "id": "pulsar-de-fundo",
+      "token": "PULSARDEFUNDO",
+      "name": "PulsarDeFundo",
+      "color": "#83aaff",
+      "base": "assets/characters/pulsar-de-fundo/base.svg",
+      "displayScale": 0.12,
+      "rotationSpeed": 360,
+      "face": false,
+      "disableBob": true,
+      "calibration": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 0
       }
     }
   ]
