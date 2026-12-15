@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
   <meta name="description" content="FGP SIU2D Animations Engine — composição de personagens por imagens, expressões e animação em Canvas.">
-  <title>FGP SIU2D Animations Engine · v3.3.0</title>
-  <link rel="stylesheet" href="index.css?v=20261214-engine-v3-1">
-  <script src="js/app.js?v=20261215-engine-v3-3-0" defer></script>
+  <title>FGP SIU2D Animations Engine · v3.4.0</title>
+  <link rel="stylesheet" href="index.css?v=20261215-engine-v3-4-0">
+  <script src="js/app.js?v=20261215-engine-v3-4-0" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -16,7 +16,7 @@
         <span class="brand-mark">FGP</span>
         <span class="brand-copy"><strong>SIU2D ANIMATIONS ENGINE</strong><small>FREE GAME PLANT · IMAGE WORKSHOP</small></span>
       </a>
-      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v3.3.0</span></div>
+      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v3.4.0</span></div>
     </header>
 
     <main>
@@ -42,7 +42,7 @@
             <div class="editor-toolbar"><span class="language-pill">● SIU SCRIPT</span><span class="editor-hint">Uma instrução por linha</span></div>
             <label class="sr-only" for="script-input">Código SIU Script</label>
             <textarea id="script-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
-            <div class="editor-footer"><p>Comandos: <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code>, <code>DIRECIONAMENTO</code> e <code>TRANSITION</code>. Toda FALA exige direcionamento. Toda troca exige <code>TRANSITION</code>: <code>"suave"</code> ou <code>"replacement", ["Esc"|"Dir"]</code>. Duração opcional: <code>@2.5</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
+            <div class="editor-footer"><p>Comandos: <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code>, <code>DIRECIONAMENTO</code> e <code>TRANSITION</code>. Toda FALA exige direcionamento. Toda troca exige <code>TRANSITION</code>: <code>"suave"</code> ou <code>"replacement"["origem","destino"]</code>. Duração opcional: <code>@2.5</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
             <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Carregando biblioteca de imagens...</span></div>
           </section>
 
@@ -56,7 +56,7 @@
               <div class="preview-side">
                 <div class="transport"><button class="button button-primary" id="play-button" type="button" disabled>▶ Reproduzir</button><button class="button button-secondary" id="stop-button" type="button" disabled>Parar</button></div>
                 <div class="stat-grid"><div class="stat-card"><small>DURAÇÃO</small><strong id="duration-stat">00:00.0</strong></div><div class="stat-card"><small>EVENTOS</small><strong id="commands-stat">0</strong></div></div>
-                <div class="asset-notice" id="asset-notice"><span class="notice-icon">◈</span><div><strong>Carregando imagens</strong><p>Preparando bases e expressões transparentes.</p></div></div>
+                <div class="asset-notice" id="asset-notice"><span class="notice-icon">◈</span><div><strong>Carregamento sob demanda</strong><p>Somente as imagens usadas no roteiro serão preparadas.</p></div></div>
                 <div class="export-card">
                   <div class="export-heading"><div><p class="eyebrow">FINAL RENDER</p><h3>Exportar MP4</h3></div><span class="export-icon">↗</span></div>
                   <p>O Canvas é capturado em 30 FPS e convertido para MP4 H.264. Sem áudio; adicione a dublagem no CapCut.</p>
@@ -101,7 +101,7 @@
       </section>
     </main>
 
-    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v3.3.0</span></footer>
+    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v3.4.0</span></footer>
   </div>
 </body>
 </html>
