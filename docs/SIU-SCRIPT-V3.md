@@ -1,4 +1,4 @@
-# SIU Script — versão 3.4.1
+# SIU Script — versão 3.5.0
 
 ## Comandos
 
@@ -67,7 +67,7 @@ Não é mais necessário escrever `"Esc"` ou `"Dir"`.
 - O personagem de origem informado deve ser o personagem do evento imediatamente anterior.
 - O personagem de destino informado deve ser o personagem do próximo evento.
 
-A transição replacement de cada etapa dura até 0,7 segundo e ocorre dentro do tempo do evento, sem acrescentar duração extra à etapa. Os eventos silenciosos intermediários acrescentam 0,7 segundo cada ao roteiro.
+A transição replacement de cada etapa dura até 0,28 segundo (aproximadamente 8 quadros a 30 FPS) e ocorre dentro do tempo do evento, sem acrescentar duração extra à etapa. A curva ease-out cúbica inicia o movimento rapidamente e suaviza a chegada. Os eventos silenciosos intermediários acrescentam 0,28 segundo cada ao roteiro.
 
 ## Regra obrigatória de direcionamento
 
@@ -106,3 +106,12 @@ Os valores canônicos são exatamente:
 ## Correção 3.4.1
 
 Corrigida a expressão regular usada para interpretar sequências escapadas em strings SIU, incluindo aspas e barras invertidas. A validação de sintaxe do arquivo JavaScript foi executada após a correção.
+
+
+## Histórico da versão 3.5.0 — calibração e transições
+
+1. Recalibrado o rosto de Ceres para o centro visual do pequeno disco no arquivo-base, compensando as margens superiores da imagem: X 55,5%, Y 50%, escala 9%.
+2. Aplicada a mesma calibração às expressões normal, assustado, interessado e irritado.
+3. Adicionada migração local de Ceres executada uma única vez. Ela atualiza apenas as coordenadas de Ceres e preserva os ajustes salvos dos outros personagens.
+4. Reduzida a duração de cada etapa de replacement de 0,7 s para 0,28 s.
+5. Substituída a curva smoothstep por ease-out cúbica: o movimento começa com resposta mais direta e desacelera suavemente ao chegar ao centro.
