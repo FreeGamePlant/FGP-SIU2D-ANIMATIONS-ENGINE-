@@ -457,9 +457,18 @@
     const horizontalOffset = Number(offsetX) || 0;
     ctx.translate(horizontalOffset, 0);
 
-    const maxBaseSize = 850 * getCharacterSize(character);
+    const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
+    const maxBaseSize = 850 * getCharacterSize(character) * displayScale;
     const basePosition = getBasePosition(character);
-    const bob = Math.sin(elapsed * 2.1) * 11;
+    const bob = character.disableBob ? 0 : Math.sin(elapsed * 2.1) * 11;
+    const rotationSpeed = Number(character.rotationSpeed) || 0;
+    if (rotationSpeed) {
+      const rotationCenterX = W * basePosition.x;
+      const rotationCenterY = H * basePosition.y + bob;
+      ctx.translate(rotationCenterX, rotationCenterY);
+      ctx.rotate(elapsed * rotationSpeed * Math.PI / 180);
+      ctx.translate(-rotationCenterX, -rotationCenterY);
+    }
 
     // Squash & Stretch: corpo e expressão são deformados juntos durante a fala.
     // O pulso comprime levemente na vertical e expande na horizontal, retornando
@@ -490,7 +499,7 @@
       baseRect = { x: baseX, y: baseY, width: maxBaseSize, height: maxBaseSize };
     }
 
-    if (baseRect) {
+    if (baseRect && character.face !== false) {
       drawFace(ctx, character, event.expression, event.type, baseRect.x, baseRect.y,
         baseRect.width, baseRect.height, elapsed, event.facing, false);
     }
@@ -545,8 +554,8 @@
       const outgoingEvent = Object.assign({}, previousEvent, { type: 'pausa', text: '', facing: 'center' });
       const previousCharacter = state.characters.find(function (c) { return c.id === previousEvent.characterId; });
       const nextCharacter = state.characters.find(function (c) { return c.id === event.characterId; });
-      const previousTravel = W + 850 * (previousCharacter ? getCharacterSize(previousCharacter) : 1);
-      const nextTravel = W + 850 * (nextCharacter ? getCharacterSize(nextCharacter) : 1);
+      const previousTravel = W + 850 * (previousCharacter ? getCharacterSize(previousCharacter) * (Number(previousCharacter.displayScale) > 0 ? Number(previousCharacter.displayScale) : 1) : 1);
+      const nextTravel = W + 850 * (nextCharacter ? getCharacterSize(nextCharacter) * (Number(nextCharacter.displayScale) > 0 ? Number(nextCharacter.displayScale) : 1) : 1);
       const sign = event.transitionDirection === 'left' ? -1 : 1;
 
       // Replacement: o anterior sai completamente; o próximo vem do lado oposto e para no centro.
@@ -566,7 +575,8 @@
     const character = state.characters.find(function (c) { return c.id === state.labCharacter; }) || state.characters[0];
     const expression = state.labExpression;
     const base = state.imageCache[character.base];
-    const boxSize = 560 * (getCharacterSize(character) / GLOBAL_CHARACTER_SCALE);
+    const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
+    const boxSize = 560 * (getCharacterSize(character) / GLOBAL_CHARACTER_SCALE) * displayScale;
     const basePosition = getBasePosition(character);
     const x = labCanvas.width * basePosition.x - boxSize / 2;
     const y = labCanvas.height * basePosition.y - boxSize / 2;
