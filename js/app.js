@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.2.1 — suave and replacement transitions */
+/* FGP SIU2D Animations Engine v3.2.2 — suave and replacement transitions */
 (function () {
   'use strict';
 
@@ -396,12 +396,19 @@
     // A escala é relativa à largura real da base; a proporção original do PNG é preservada.
     const width = baseWidth * position.scale;
     const height = width * (image.naturalHeight / image.naturalWidth);
-    const centerX = baseX + position.x * baseWidth + (labMode ? 0 : Math.sin(time * 2.4) * 1.8);
-    const centerY = baseY + position.y * baseHeight + (labMode ? 0 : Math.sin(time * 3.1) * 1.6);
+    // Cada rosto flutua de forma sutil e com fase própria, sem perder o alinhamento com o astro.
+    const phase = String(character.id || '').split('').reduce(function (sum, char) {
+      return sum + char.charCodeAt(0);
+    }, 0) * 0.037;
+    const driftX = labMode ? 0 : Math.sin(time * 1.35 + phase) * 2.4;
+    const driftY = labMode ? 0 : Math.sin(time * 1.75 + phase * 1.3) * 2.1;
+    const driftRotation = labMode ? 0 : Math.sin(time * 1.1 + phase) * 0.55;
+    const centerX = baseX + position.x * baseWidth + driftX;
+    const centerY = baseY + position.y * baseHeight + driftY;
     context.save();
     context.translate(centerX, centerY);
-    // Rotação configurável da camada facial; a imagem-base do personagem não é afetada.
-    const faceRotation = Number(character.faceRotation) || 0;
+    // Rotação calibrada do rosto + oscilação natural; a base do planeta permanece intacta.
+    const faceRotation = (Number(character.faceRotation) || 0) + driftRotation;
     if (faceRotation) context.rotate(faceRotation * Math.PI / 180);
     const direction = facing || position.facing || 'center';
     if (direction === 'left') context.scale(-1, 1);
