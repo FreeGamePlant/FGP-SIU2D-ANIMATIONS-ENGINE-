@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v3.4.0
+# FGP SIU2D Animations Engine — v3.4.1
 
 A engine agora compõe personagens com imagens em camadas: base JPG + expressão PNG transparente. O Canvas é animado em JavaScript e o resultado final continua sendo exportado como MP4 H.264.
 
