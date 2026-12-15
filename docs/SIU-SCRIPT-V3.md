@@ -1,4 +1,4 @@
-# SIU Script — versão 3.2
+# SIU Script — versão 3.3
 
 ## Comandos
 
@@ -8,19 +8,66 @@
 - `PERSONAGEM.DIRECIONAMENTO: "direito";` — direciona a face para a direita.
 - `PERSONAGEM.FALA: "Texto" @2.5;` — cria uma fala; duração é opcional.
 - `PERSONAGEM.PAUSA: 1.2;` — cria uma pausa com duração obrigatória.
-- `TRANSITION: "suave";` — prepara uma transição suave obrigatória para a troca ao próximo personagem.
+- `TRANSITION: "suave";` — prepara um crossfade para o próximo personagem.
+- `TRANSITION: "replacement"["personagem-anterior","próximo-personagem"];` — calcula automaticamente o percurso entre os dois personagens usando a ordem oficial dos astros.
 
-## Regra de transição entre personagens
+## Ordem oficial dos astros
 
-Sempre que o próximo evento pertencer a um personagem diferente do evento anterior, declare `TRANSITION: "suave";` antes do próximo evento.
+A engine usa esta sequência fixa para calcular os personagens intermediários e o sentido do movimento:
 
-A transição é um crossfade: o personagem anterior desaparece enquanto o novo aparece. Ela dura até 0,45 segundo e acontece dentro do tempo do próximo evento, sem acrescentar duração ao roteiro.
+1. Sol
+2. Mercúrio
+3. Vênus
+4. Terra
+5. Lua
+6. Deimos
+7. Fobos
+8. Marte
+9. Ceres
+10. Júpiter
+11. Saturno
+12. Urano
+13. Netuno
+14. Plutão
 
-- A transição deve ser usada somente quando o personagem mudar.
-- Não use transição entre uma fala e uma pausa do mesmo personagem.
+A ordem é independente da ordem dos personagens no arquivo `manifest.json`.
+
+## Transição replacement automática
+
+A transição é declarada antes do evento do personagem de destino. O primeiro nome precisa corresponder ao personagem do evento anterior; o segundo precisa corresponder ao personagem do próximo evento.
+
+Exemplo:
+
+```javascript
+MARTE.DIRECIONAMENTO: "nulo";
+MARTE.FALA: "Tenho uma notícia." @2;
+
+TRANSITION: "replacement"["marte","urano"];
+
+URANO.DIRECIONAMENTO: "direito";
+URANO.FALA: "Eu ouvi meu nome?" @2;
+```
+
+Nesse exemplo, a engine insere automaticamente Ceres, Júpiter e Saturno entre Marte e Urano. Cada personagem intermediário aparece como um evento silencioso de passagem, com duração de 0,7 segundo, e é substituído pelo seguinte.
+
+O sentido também é automático:
+- Percorrendo a ordem de Sol até Plutão, o personagem anterior sai pela esquerda e o próximo entra pela direita.
+- Percorrendo a ordem inversa, o personagem anterior sai pela direita e o próximo entra pela esquerda.
+
+Não é mais necessário escrever `"Esc"` ou `"Dir"`.
+
+## Regras gerais de transição
+
+- Sempre que o próximo evento pertencer a um personagem diferente, declare uma transição antes dele.
+- Use `"suave"` para crossfade simples.
+- Use `"replacement"["origem","destino"]` para percorrer automaticamente a ordem oficial.
+- Não use transição entre fala e pausa do mesmo personagem.
 - Não use transição antes do primeiro personagem.
 - Não deixe uma transição sem um evento seguinte de outro personagem.
-- O único valor disponível nesta versão é `"suave"`.
+- O personagem de origem informado deve ser o personagem do evento imediatamente anterior.
+- O personagem de destino informado deve ser o personagem do próximo evento.
+
+A transição replacement de cada etapa dura até 0,7 segundo e ocorre dentro do tempo do evento, sem acrescentar duração extra à etapa. Os eventos silenciosos intermediários acrescentam 0,7 segundo cada ao roteiro.
 
 ## Regra obrigatória de direcionamento
 
@@ -34,63 +81,11 @@ Os valores canônicos são exatamente:
 | `nulo` | A camada facial fica na orientação central/frontal, sem espelhamento. |
 | `direito` | A camada facial mantém a orientação padrão para a direita. |
 
-## Exemplo completo
+## Histórico da versão 3.3
 
-```javascript
-TERRA.EXPRESSAO: "normal";
-TERRA.DIRECIONAMENTO: "nulo";
-TERRA.FALA: "Precisamos conversar." @2;
-TERRA.PAUSA: 1.5;
-
-// Troca de personagem: transição obrigatória.
-TRANSITION: "replacement", ["Esc"];
-
-MARTE.DIRECIONAMENTO: "direito";
-MARTE.FALA: "Estou ouvindo." @2;
-
-// Mesmo personagem: nenhuma transição.
-MARTE.PAUSA: 1;
-
-// Outra troca: nova transição obrigatória.
-TRANSITION: "replacement", ["Dir"];
-
-JUPITER.DIRECIONAMENTO: "nulo";
-JUPITER.FALA: "KKKKKK! CHEGUEI!" @2;
-```
-
-## Notas de migração
-
-- `OLHAR` foi substituído por `DIRECIONAMENTO`.
-- Roteiros antigos com falas sem direcionamento serão rejeitados até receberem os novos comandos.
-- A partir da v3.2, toda troca de personagem precisa de `TRANSITION: "suave";` ou `TRANSITION: "replacement", ["Esc"];` / `TRANSITION: "replacement", ["Dir"];`.
-- `EXPRESSAO` continua persistente até ser alterada.
-- `PAUSA` não exige direcionamento.
-- Duração aceita ponto ou vírgula decimal, por exemplo `@2.5` ou `@2,5`.
-- Não existe fade-in automático entre eventos; a transição acontece apenas quando declarada para trocar de personagem.
-
-## TRANSITION
-
-A transição é declarada antes do evento do novo personagem:
-
-| Sintaxe | Comportamento |
-|---|---|
-| `TRANSITION: "suave";` | Crossfade: o personagem anterior desaparece enquanto o próximo aparece. |
-| `TRANSITION: "replacement", ["Esc"];` | O personagem anterior sai pela esquerda; o próximo entra pela direita e para no centro. |
-| `TRANSITION: "replacement", ["Dir"];` | O personagem anterior sai pela direita; o próximo entra pela esquerda e para no centro. |
-
-`Esc` e `Dir` são abreviações reservadas para esquerda e direita. A duração de replacement é de até 0,7 segundo, sem acrescentar tempo à duração do evento. O nome e a legenda do evento novo permanecem fixos durante o movimento.
-
-## Histórico da versão 3.2
-
-1. Mantida a transição `suave` (crossfade).
-2. Adicionada a transição `replacement` com direções `Esc` e `Dir`.
-3. Movimento simultâneo: o personagem anterior sai da tela e o próximo entra até o centro.
-4. Movimento com aceleração e desaceleração suaves, sem alterar a duração total do roteiro.
-
-## Histórico da versão 3.1
-
-1. Novo comando independente `TRANSITION: "suave";`.
-2. Validação de transição obrigatória em mudanças de personagem.
-3. Crossfade entre o personagem anterior e o próximo.
-4. Remoção do fade-in automático em todos os eventos.
-5. Eventos consecutivos do mesmo personagem continuam sem transição.
+1. Definida a ordem oficial dos 14 astros.
+2. Adicionada a sintaxe de replacement com personagem de origem e destino.
+3. A engine insere automaticamente todos os personagens intermediários.
+4. O sentido de entrada e saída é calculado pela posição de cada astro na ordem.
+5. Removida a necessidade de informar manualmente `Esc` ou `Dir`.
+6. Mantida a transição `suave` para crossfade.
