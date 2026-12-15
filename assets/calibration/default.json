@@ -247,14 +247,32 @@
     "ceres": {
       "_baseSize": 1.25,
       "normal": {
-        "x": 0.52,
-        "y": 0.54,
-        "scale": 0.24,
+        "x": 0.555,
+        "y": 0.5,
+        "scale": 0.09,
         "facing": "right"
       },
       "_basePosition": {
         "x": 0.5,
         "y": 0.5
+      },
+      "assustado": {
+        "x": 0.555,
+        "y": 0.5,
+        "scale": 0.09,
+        "facing": "right"
+      },
+      "interessado": {
+        "x": 0.555,
+        "y": 0.5,
+        "scale": 0.09,
+        "facing": "right"
+      },
+      "irritado": {
+        "x": 0.555,
+        "y": 0.5,
+        "scale": 0.09,
+        "facing": "right"
       }
     },
     "urano": {
