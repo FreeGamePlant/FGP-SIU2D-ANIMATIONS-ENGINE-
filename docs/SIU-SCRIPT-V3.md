@@ -1,4 +1,4 @@
-# SIU Script — versão 3.4
+# SIU Script — versão 3.4.1
 
 ## Comandos
 
@@ -101,3 +101,8 @@ Os valores canônicos são exatamente:
 6. A análise é transacional: um roteiro novo só substitui a última prévia válida depois que a sintaxe é aprovada e os recursos são preparados.
 7. Editar o roteiro durante o carregamento cancela a atualização pendente, evitando que uma análise antiga sobrescreva a mais recente.
 8. Miniaturas da Asset Library usam carregamento tardio; o Position Lab prepara apenas os arquivos do personagem selecionado.
+
+
+## Correção 3.4.1
+
+Corrigida a expressão regular usada para interpretar sequências escapadas em strings SIU, incluindo aspas e barras invertidas. A validação de sintaxe do arquivo JavaScript foi executada após a correção.
