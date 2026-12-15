@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
-  "coordinateSpace": "normalized-to-character-base",
+  "version": "3.0.0",
+  "coordinateSpace": "normalized-to-canvas-and-character-base",
   "note": "Calibrações padrão da FGP. Ajustes salvos no Position Lab têm prioridade sobre estes valores.",
   "positions": {
     "sol": {
@@ -254,12 +254,16 @@
       }
     },
     "urano": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
-        "x": 0.52,
-        "y": 0.54,
-        "scale": 0.24,
+        "x": 0.53,
+        "y": 0.51,
+        "scale": 0.22,
         "facing": "right"
+      },
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
       }
     },
     "netuno": {
