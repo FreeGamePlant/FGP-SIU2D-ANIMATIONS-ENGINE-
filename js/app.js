@@ -97,7 +97,7 @@
     const quote = value[0];
     if ((quote !== '"' && quote !== "'") || value[value.length - 1] !== quote) return null;
     return value.slice(1, -1).replace(/\\n/g, '\n').replace(/\\r/g, '\r')
-      .replace(/\\t/g, '\t').replace(/\\(["'\])/g, '$1');
+      .replace(/\\(["'\\])/g, '$1');
   }
 
   function parseDuration(raw) {
