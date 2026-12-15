@@ -377,7 +377,7 @@
     const base = state.imageCache[character.base];
     const eventElapsed = Math.max(0, elapsed - event.startTime);
     const transitionAlpha = (state.playing || state.exporting)
-      ? Math.max(0, Math.min(1, eventElapsed / 0.16, (event.duration - eventElapsed) / 0.10))
+      ? Math.max(0, Math.min(1, eventElapsed / 0.16))
       : 1;
     ctx.save();
     ctx.globalAlpha = transitionAlpha;
@@ -607,9 +607,10 @@
     state.rafId = 0;
     $('play-button').disabled = false; $('stop-button').disabled = true;
     if (state.exporting && state.recorder && state.recorder.state !== 'inactive') {
-      state.exportStopTimer = setTimeout(function () {
-        if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
-      }, 1800);
+      // O último quadro já foi desenhado por renderPlaybackAt; encerra sem acrescentar
+      // um congelamento artificial ao final do vídeo.
+      try { state.recorder.requestData(); } catch (error) {}
+      state.recorder.stop();
     }
   }
 
@@ -667,7 +668,7 @@
     const mp4 = new Blob([target.buffer], { type: 'video/mp4' });
     const verify = new media.Input({ source: new media.BlobSource(mp4), formats: media.ALL_FORMATS });
     const duration = await verify.computeDuration();
-    const tolerance = Math.max(1.5, expectedDuration * .015);
+    const tolerance = Math.max(0.35, expectedDuration * .005);
     if (!Number.isFinite(sourceDuration) || sourceDuration < expectedDuration - tolerance) {
       throw new Error(
         'A gravação WebM já chegou incompleta: ' + Number(sourceDuration).toFixed(2) +
