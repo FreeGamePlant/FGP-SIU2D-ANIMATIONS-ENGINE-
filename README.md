@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v3.5.0
+# FGP SIU2D Animations Engine — v3.5.1
 
 A engine agora compõe personagens com imagens em camadas: base JPG + expressão PNG transparente. O Canvas é animado em JavaScript e o resultado final continua sendo exportado como MP4 H.264.
 
@@ -73,3 +73,8 @@ As imagens são carregadas sob demanda: a análise prepara somente os arquivos u
 O rosto de Ceres foi recalibrado para X 55,5%, Y 50% e escala 9%, em todas as expressões faciais. Uma migração local de execução única aplica a correção sem apagar as calibrações de outros personagens.
 
 As etapas automáticas de replacement agora duram 0,28 segundo, com ease-out cúbica para uma entrada rápida e uma chegada visual suave.
+
+
+## v3.5.1 — correção de calibração facial
+
+A escala do rosto de Ceres foi restaurada para 24%. A migração local atualiza exclusivamente o registro de Ceres, sem sobrescrever as calibrações salvas de Fobos, Deimos ou dos demais personagens.
