@@ -142,11 +142,7 @@
 
       if (command === 'DIRECIONAMENTO') {
         const direction = normalizeToken(readString(raw) || raw);
-        const aliases = {
-          ESQUERDO: 'left', ESQUERDA: 'left', LEFT: 'left',
-          NULO: 'center', CENTRO: 'center', CENTER: 'center', NULL: 'center',
-          DIREITO: 'right', DIREITA: 'right', RIGHT: 'right'
-        };
+        const aliases = { ESQUERDO: 'left', NULO: 'center', DIREITO: 'right' };
         if (!aliases[direction]) {
           errors.push('Linha ' + (index + 1) + ': DIRECIONAMENTO aceita "esquerdo", "nulo" ou "direito".');
           return;
@@ -409,7 +405,7 @@
     const character = state.characters.find(function (c) { return c.id === state.labCharacter; }) || state.characters[0];
     const expression = state.labExpression;
     const base = state.imageCache[character.base];
-    const boxSize = 560 * getCharacterSize(character);
+    const boxSize = 560 * (getCharacterSize(character) / GLOBAL_CHARACTER_SCALE);
     const basePosition = getBasePosition(character);
     const x = labCanvas.width * basePosition.x - boxSize / 2;
     const y = labCanvas.height * basePosition.y - boxSize / 2;
