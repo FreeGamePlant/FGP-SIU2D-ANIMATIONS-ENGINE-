@@ -1,4 +1,4 @@
-# SIU Script v3.0
+# SIU Script v3.1
 
 ## Comandos
 
@@ -8,6 +8,19 @@
 - `PERSONAGEM.DIRECIONAMENTO: "direito";` — direciona a face para a direita.
 - `PERSONAGEM.FALA: "Texto" @2.5;` — cria uma fala; duração é opcional.
 - `PERSONAGEM.PAUSA: 1.2;` — cria uma pausa com duração obrigatória.
+- `TRANSITION: "suave";` — prepara uma transição suave obrigatória para a troca ao próximo personagem.
+
+## Regra de transição entre personagens
+
+Sempre que o próximo evento pertencer a um personagem diferente do evento anterior, declare `TRANSITION: "suave";` antes do próximo evento.
+
+A transição é um crossfade: o personagem anterior desaparece enquanto o novo aparece. Ela dura até 0,45 segundo e acontece dentro do tempo do próximo evento, sem acrescentar duração ao roteiro.
+
+- A transição deve ser usada somente quando o personagem mudar.
+- Não use transição entre uma fala e uma pausa do mesmo personagem.
+- Não use transição antes do primeiro personagem.
+- Não deixe uma transição sem um evento seguinte de outro personagem.
+- O único valor disponível nesta versão é `"suave"`.
 
 ## Regra obrigatória de direcionamento
 
@@ -21,36 +34,44 @@ Os valores canônicos são exatamente:
 | `nulo` | A camada facial fica na orientação central/frontal, sem espelhamento. |
 | `direito` | A camada facial mantém a orientação padrão para a direita. |
 
-## Exemplo
+## Exemplo completo
 
 ```javascript
 TERRA.EXPRESSAO: "normal";
 TERRA.DIRECIONAMENTO: "nulo";
-TERRA.FALA: "Olá, Sistema Solar!" @2.5;
+TERRA.FALA: "Precisamos conversar." @2;
+TERRA.PAUSA: 1.5;
+
+// Troca de personagem: transição obrigatória.
+TRANSITION: "suave";
 
 MARTE.DIRECIONAMENTO: "direito";
-MARTE.FALA: "Terra, precisamos conversar." @2;
+MARTE.FALA: "Estou ouvindo." @2;
 
-TERRA.DIRECIONAMENTO: "esquerdo";
-TERRA.FALA: "O que aconteceu?" @1.5;
+// Mesmo personagem: nenhuma transição.
+MARTE.PAUSA: 1;
 
-MARTE.DIRECIONAMENTO: "nulo";
-MARTE.FALA: "Isso vai dar problema..." @2;
+// Outra troca: nova transição obrigatória.
+TRANSITION: "suave";
+
+JUPITER.DIRECIONAMENTO: "nulo";
+JUPITER.FALA: "KKKKKK! CHEGUEI!" @2;
 ```
 
 ## Notas de migração
 
 - `OLHAR` foi substituído por `DIRECIONAMENTO`.
-- Roteiros antigos que contenham falas sem direcionamento serão rejeitados até receberem os novos comandos.
+- Roteiros antigos com falas sem direcionamento serão rejeitados até receberem os novos comandos.
+- A partir da v3.1, toda troca de personagem precisa de `TRANSITION: "suave";`.
 - `EXPRESSAO` continua persistente até ser alterada.
 - `PAUSA` não exige direcionamento.
 - Duração aceita ponto ou vírgula decimal, por exemplo `@2.5` ou `@2,5`.
+- Não existe fade-in automático entre eventos; a transição acontece apenas quando declarada para trocar de personagem.
 
-## V3 — frentes de evolução
+## Histórico da versão 3.1
 
-1. Transições suaves de entrada entre eventos.
-2. Position Lab com posição X/Y do astro, escala do astro, posição e escala facial e orientação.
-3. SIU Script com direcionamento obrigatório e validação antes da geração.
-4. Exportação com encerramento no último quadro do roteiro, sem cauda congelada artificial, e validação mais rigorosa da duração do MP4.
-5. Manifesto centralizado de personagens/expressões e biblioteca visual.
-6. Direcionamento contextual por fala (`esquerdo`, `nulo`, `direito`).
+1. Novo comando independente `TRANSITION: "suave";`.
+2. Validação de transição obrigatória em mudanças de personagem.
+3. Crossfade entre o personagem anterior e o próximo.
+4. Remoção do fade-in automático em todos os eventos.
+5. Eventos consecutivos do mesmo personagem continuam sem transição.
