@@ -106,14 +106,14 @@
     const events = [];
     const errors = [];
     const expressions = Object.create(null);
-    const facings = Object.create(null);
-    state.characters.forEach(function (c) { expressions[c.id] = 'normal'; facings[c.id] = 'auto'; });
+    const directions = Object.create(null);
+    state.characters.forEach(function (c) { expressions[c.id] = 'normal'; directions[c.id] = null; });
 
     function addEvent(character, type, expression, duration, text, facing, lineNumber) {
       events.push({
         id: events.length, characterId: character.id, characterName: character.name,
         type: type, expression: expression, duration: duration,
-        text: text || '', facing: facing || 'right', lineNumber: lineNumber,
+        text: text || '', facing: facing || 'center', lineNumber: lineNumber,
         startTime: 0, endTime: 0
       });
     }
@@ -140,13 +140,23 @@
         return;
       }
 
-      if (command === 'OLHAR') {
+      if (command === 'DIRECIONAMENTO') {
         const direction = normalizeToken(readString(raw) || raw);
-        if (direction !== 'ESQUERDA' && direction !== 'DIREITA') {
-          errors.push('Linha ' + (index + 1) + ': OLHAR aceita "esquerda" ou "direita".');
+        const aliases = {
+          ESQUERDO: 'left', ESQUERDA: 'left', LEFT: 'left',
+          NULO: 'center', CENTRO: 'center', CENTER: 'center', NULL: 'center',
+          DIREITO: 'right', DIREITA: 'right', RIGHT: 'right'
+        };
+        if (!aliases[direction]) {
+          errors.push('Linha ' + (index + 1) + ': DIRECIONAMENTO aceita "esquerdo", "nulo" ou "direito".');
           return;
         }
-        facings[character.id] = direction.toLowerCase();
+        directions[character.id] = aliases[direction];
+        return;
+      }
+
+      if (command === 'OLHAR') {
+        errors.push('Linha ' + (index + 1) + ': OLHAR foi substituído por DIRECIONAMENTO. Use "esquerdo", "nulo" ou "direito" antes de cada FALA.');
         return;
       }
 
@@ -155,9 +165,14 @@
         if (!speech) { errors.push('Linha ' + (index + 1) + ': use TERRA.FALA: "Olá!" @2.5;'); return; }
         const text = readString(speech[1]);
         if (!String(text || '').trim()) { errors.push('Linha ' + (index + 1) + ': fala vazia.'); return; }
+        if (!directions[character.id]) {
+          errors.push('Linha ' + (index + 1) + ': direcionamento obrigatório ausente para ' + character.name + '. Declare ' + character.token + '.DIRECIONAMENTO: "esquerdo", "nulo" ou "direito" antes da fala.');
+          return;
+        }
         const duration = speech[2] ? parseDuration(speech[2]) : estimateSpeechDuration(text);
         if (!duration) { errors.push('Linha ' + (index + 1) + ': duração inválida.'); return; }
-        addEvent(character, 'fala', expressions[character.id], duration, text, facings[character.id], index + 1);
+        addEvent(character, 'fala', expressions[character.id], duration, text, directions[character.id], index + 1);
+        directions[character.id] = null;
         return;
       }
 
@@ -168,7 +183,7 @@
         return;
       }
 
-      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO ou OLHAR.');
+      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO ou DIRECIONAMENTO.');
     });
 
     let cursor = 0;
@@ -258,6 +273,14 @@
     return calibratedSize * GLOBAL_CHARACTER_SCALE;
   }
 
+  function getBasePosition(character) {
+    const saved = state.positions[character.id] && state.positions[character.id]._basePosition;
+    return {
+      x: Math.max(0, Math.min(1, Number(saved && saved.x) || 0.5)),
+      y: Math.max(0, Math.min(1, Number(saved && saved.y) || 0.5))
+    };
+  }
+
   function savePositions() {
     try { localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(state.positions)); } catch (error) {}
   }
@@ -309,7 +332,7 @@
     // Rotação configurável da camada facial; a imagem-base do personagem não é afetada.
     const faceRotation = Number(character.faceRotation) || 0;
     if (faceRotation) context.rotate(faceRotation * Math.PI / 180);
-    const direction = facing === 'auto' ? (position.facing || 'right') : (facing || position.facing || 'right');
+    const direction = facing || position.facing || 'center';
     if (direction === 'left') context.scale(-1, 1);
     context.drawImage(image, -width / 2, -height / 2, width, height);
     context.restore();
@@ -353,8 +376,9 @@
     if (!character) return;
     const base = state.imageCache[character.base];
     const maxBaseSize = 850 * getCharacterSize(character);
-    const baseX = (W - maxBaseSize) / 2;
-    const baseY = (H - maxBaseSize) / 2 + Math.sin(elapsed * 2.1) * 11;
+    const basePosition = getBasePosition(character);
+    const baseX = W * basePosition.x - maxBaseSize / 2;
+    const baseY = H * basePosition.y - maxBaseSize / 2 + Math.sin(elapsed * 2.1) * 11;
     let baseRect = null;
     if (base && base.complete && base.naturalWidth) {
       baseRect = drawImageContain(ctx, base, baseX, baseY, maxBaseSize, maxBaseSize);
@@ -379,8 +403,9 @@
     const expression = state.labExpression;
     const base = state.imageCache[character.base];
     const boxSize = 560 * getCharacterSize(character);
-    const x = (labCanvas.width - boxSize) / 2;
-    const y = (labCanvas.height - boxSize) / 2;
+    const basePosition = getBasePosition(character);
+    const x = labCanvas.width * basePosition.x - boxSize / 2;
+    const y = labCanvas.height * basePosition.y - boxSize / 2;
     drawBackground(labCtx, labCanvas.width, labCanvas.height);
     const baseRect = base && base.complete && base.naturalWidth
       ? drawImageContain(labCtx, base, x, y, boxSize, boxSize)
@@ -412,6 +437,11 @@
     $('lab-scale').value = Math.round(p.scale * 100);
     const character = state.characters.find(function (c) { return c.id === state.labCharacter; });
     $('lab-base-size').value = Math.round(getCharacterSize(character) * 100);
+    const basePosition = getBasePosition(character);
+    $('lab-base-x').value = Math.round(basePosition.x * 100);
+    $('lab-base-y').value = Math.round(basePosition.y * 100);
+    $('lab-base-x-value').textContent = $('lab-base-x').value + '%';
+    $('lab-base-y-value').textContent = $('lab-base-y').value + '%';
     $('lab-base-size-value').textContent = $('lab-base-size').value + '%';
     $('lab-x-value').textContent = $('lab-x').value + '%';
     $('lab-y-value').textContent = $('lab-y').value + '%';
@@ -469,7 +499,8 @@
       const timing = document.createElement('span'); timing.textContent = event.duration.toFixed(2).replace('.', ',') + ' s';
       top.append(title, timing);
       const detail = document.createElement('p'); detail.textContent = event.type === 'fala' ? event.text : 'Silêncio · ' + formatLabel(event.expression);
-      const meta = document.createElement('small'); meta.textContent = formatLabel(event.expression) + ' · ' + formatTime(event.startTime) + ' → ' + formatTime(event.endTime);
+      const directionLabel = event.facing === 'left' ? 'Esquerdo' : event.facing === 'right' ? 'Direito' : 'Nulo';
+      const meta = document.createElement('small'); meta.textContent = formatLabel(event.expression) + ' · olhar: ' + directionLabel + ' · ' + formatTime(event.startTime) + ' → ' + formatTime(event.endTime);
       content.append(top, detail, meta);
       const bar = document.createElement('div'); bar.className = 'timeline-bar';
       const fill = document.createElement('span'); fill.className = event.type;
@@ -549,7 +580,11 @@
       $('export-progress-percent').textContent = pct + '%';
       $('export-progress-label').textContent = 'Renderizando ' + formatTime(safe) + ' / ' + formatTime(state.totalDuration);
     }
-    if (safe >= state.totalDuration) finishPlayback();
+    if (safe >= state.totalDuration) {
+      drawFrame(state.events[state.events.length - 1], state.totalDuration);
+      $('current-time').textContent = formatTime(state.totalDuration) + ' / ' + formatTime(state.totalDuration);
+      finishPlayback();
+    }
   }
 
   function playbackLoop(timestamp) {
@@ -724,6 +759,10 @@
     const character = state.characters.find(function (c) { return c.id === state.labCharacter; });
     if (!state.positions[character.id]) state.positions[character.id] = Object.create(null);
     state.positions[character.id]._baseSize = Number($('lab-base-size').value) / 100;
+    state.positions[character.id]._basePosition = {
+      x: Number($('lab-base-x').value) / 100,
+      y: Number($('lab-base-y').value) / 100
+    };
     state.positions[character.id][state.labExpression] = {
       x: Number($('lab-x').value) / 100,
       y: Number($('lab-y').value) / 100,
@@ -751,13 +790,16 @@
       $('script-input').value = [
         '// Expressões persistem até serem alteradas.',
         'TERRA.EXPRESSAO: "normal";',
+        'TERRA.DIRECIONAMENTO: "nulo";',
         'TERRA.FALA: "Olá, Sistema Solar!" @2.5;',
         'TERRA.PAUSA: 0.8;',
+        'JUPITER.DIRECIONAMENTO: "esquerdo";',
         'JUPITER.FALA: "KKKKKK! O que está acontecendo?" @2.5;',
         'SATURNO.EXPRESSAO: "normal";',
+        'SATURNO.DIRECIONAMENTO: "direito";',
         'SATURNO.FALA: "Tenho uma proposta." @2;',
         'MERCURIO.EXPRESSAO: "oculos-escuros";',
-        'MERCURIO.OLHAR: "esquerda";',
+        'MERCURIO.DIRECIONAMENTO: "esquerdo";',
         'MERCURIO.FALA: "Ih, lá vem..." @2;'
       ].join('\n');
       try { localStorage.setItem(STORAGE_SCRIPT, $('script-input').value); } catch (error) {}
@@ -787,7 +829,7 @@
     $('lab-character').addEventListener('change', function () { setLabCharacter(this.value); });
     $('lab-expression').addEventListener('change', function () { state.labExpression = this.value; updateLabControls(); renderLab(); });
     $('lab-mouth').addEventListener('change', renderLab);
-    ['lab-x', 'lab-y', 'lab-scale', 'lab-facing', 'lab-base-size'].forEach(function (id) {
+    ['lab-x', 'lab-y', 'lab-scale', 'lab-facing', 'lab-base-size', 'lab-base-x', 'lab-base-y'].forEach(function (id) {
       $(id).addEventListener('input', updateLabFromSliders);
       $(id).addEventListener('change', updateLabFromSliders);
     });
