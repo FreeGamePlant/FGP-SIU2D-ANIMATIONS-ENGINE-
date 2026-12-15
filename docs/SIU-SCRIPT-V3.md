@@ -1,4 +1,4 @@
-# SIU Script — versão 3.5.0
+# SIU Script — versão 3.5.1
 
 ## Comandos
 
@@ -115,3 +115,10 @@ Corrigida a expressão regular usada para interpretar sequências escapadas em s
 3. Adicionada migração local de Ceres executada uma única vez. Ela atualiza apenas as coordenadas de Ceres e preserva os ajustes salvos dos outros personagens.
 4. Reduzida a duração de cada etapa de replacement de 0,7 s para 0,28 s.
 5. Substituída a curva smoothstep por ease-out cúbica: o movimento começa com resposta mais direta e desacelera suavemente ao chegar ao centro.
+
+
+## Correção 3.5.1 — rostos e persistência de calibração
+
+1. Restaurada a escala facial de Ceres para 24%, mantendo o reposicionamento horizontal e vertical.
+2. A migração de Ceres agora altera somente o registro de Ceres no armazenamento local; calibrações locais de Fobos, Deimos e todos os outros personagens são preservadas.
+3. Confirmado no manifesto que Fobos e Deimos continuam com rosto ativo e usam a expressão compartilhada `jupiter-urano` como expressão normal.
