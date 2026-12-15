@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v2.0.0
+# FGP SIU2D Animations Engine — v3.4.0
 
 A engine agora compõe personagens com imagens em camadas: base JPG + expressão PNG transparente. O Canvas é animado em JavaScript e o resultado final continua sendo exportado como MP4 H.264.
 
@@ -61,3 +61,8 @@ A engine desenha a composição no Canvas com \`requestAnimationFrame\`, captura
 ## Orientação facial por personagem
 
 O manifesto aceita a propriedade opcional `faceRotation`, em graus, para girar somente a camada facial sem alterar a imagem-base. Urano usa `90` graus para permanecer visualmente deitado em todas as expressões, inclusive as compartilhadas. O Position Lab também exibe essa rotação.
+
+
+## v3.4 — carregamento resiliente de imagens
+
+As imagens são carregadas sob demanda: a análise prepara somente os arquivos usados no roteiro, com até quatro requisições simultâneas e tempo máximo de 12 segundos por imagem. Falhas geram avisos e placeholders em vez de deixar a inicialização aguardando indefinidamente. A última prévia válida é preservada quando um novo roteiro contém erros.
