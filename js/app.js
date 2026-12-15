@@ -1,15 +1,17 @@
-/* FGP SIU2D Animations Engine v3.4.1 — resilient on-demand image loading */
+/* FGP SIU2D Animations Engine v3.5.0 — Ceres calibration and faster transitions */
 (function () {
   'use strict';
 
   const MANIFEST_URL = 'assets/manifest.json';
   const STORAGE_SCRIPT = 'fgp-siu2d-script-v3';
   const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v2';
+  const STORAGE_CERES_CALIBRATION = 'fgp-siu2d-ceres-calibration-v1';
   const W = 1080;
   const H = 1920;
   const FPS = 30;
   const CHARACTER_TRANSITION_DURATION = 0.45;
-  const REPLACEMENT_TRANSITION_DURATION = 0.7;
+  // Cada etapa atravessa a tela em cerca de 8 quadros a 30 FPS.
+  const REPLACEMENT_TRANSITION_DURATION = 0.28;
   const IMAGE_LOAD_TIMEOUT_MS = 12000;
   const IMAGE_LOAD_CONCURRENCY = 4;
   // Ordem oficial usada para calcular o percurso e o sentido das transições.
@@ -651,7 +653,8 @@
     } else if (shouldAnimate && event.transition === 'replacement' && previousEvent) {
       const transitionDuration = Math.min(REPLACEMENT_TRANSITION_DURATION, event.duration);
       const rawProgress = Math.max(0, Math.min(1, eventElapsed / transitionDuration));
-      const progress = rawProgress * rawProgress * (3 - 2 * rawProgress);
+      // Ease-out cúbico: resposta rápida no início e chegada suave, sem desaceleração longa.
+      const progress = 1 - Math.pow(1 - rawProgress, 3);
       const outgoingEvent = Object.assign({}, previousEvent, { type: 'pausa', text: '', facing: 'center' });
       const previousCharacter = state.characters.find(function (c) { return c.id === previousEvent.characterId; });
       const nextCharacter = state.characters.find(function (c) { return c.id === event.characterId; });
@@ -1211,6 +1214,27 @@
           });
         }
       } catch (error) { /* Mantém as calibrações padrão se o armazenamento local estiver inválido. */ }
+
+      // Migra apenas o Ceres uma vez, sem descartar os ajustes salvos dos demais personagens.
+      const ceresFaceCalibration = { x: 0.555, y: 0.5, scale: 0.09, facing: 'right' };
+      try {
+        if (localStorage.getItem(STORAGE_CERES_CALIBRATION) !== '1') {
+          const ceresPositions = Object.assign({}, state.positions.ceres || {});
+          ['normal', 'assustado', 'interessado', 'irritado'].forEach(function (expression) {
+            ceresPositions[expression] = Object.assign({}, ceresFaceCalibration);
+          });
+          state.positions.ceres = ceresPositions;
+          localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(state.positions));
+          localStorage.setItem(STORAGE_CERES_CALIBRATION, '1');
+        }
+      } catch (error) {
+        const ceresPositions = Object.assign({}, state.positions.ceres || {});
+        ['normal', 'assustado', 'interessado', 'irritado'].forEach(function (expression) {
+          ceresPositions[expression] = Object.assign({}, ceresFaceCalibration);
+        });
+        state.positions.ceres = ceresPositions;
+      }
+
       renderCharacterLibrary();
       $('lab-character').replaceChildren();
       state.characters.forEach(function (character) {
