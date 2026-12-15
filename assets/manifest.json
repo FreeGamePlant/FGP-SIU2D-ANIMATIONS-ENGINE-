@@ -1,5 +1,5 @@
 {
-  "version": "3.5.0",
+  "version": "3.5.1",
   "canvas": {
     "width": 1080,
     "height": 1920,
@@ -262,7 +262,7 @@
       "calibration": {
         "x": 0.555,
         "y": 0.5,
-        "scale": 0.09
+        "scale": 0.24
       },
       "expressions": {
         "normal": "shared:interessado",
