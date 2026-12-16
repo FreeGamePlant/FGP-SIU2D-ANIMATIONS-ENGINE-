@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v3.7.0
+# FGP SIU2D Animations Engine — v3.8.0
 
 A engine agora compõe personagens com imagens em camadas: base JPG + expressão PNG transparente. O Canvas é animado em JavaScript e o resultado final continua sendo exportado como MP4 H.264.
 
@@ -89,6 +89,15 @@ Rostos restaurados com as calibrações de Ceres (24%), Fobos (17%) e Deimos (16
 
 Coordenadas normais oficiais restauradas para Ceres, Fobos e Deimos. A engine usa o rosto normal como fallback e não esconde a face se apenas um quadro de boca estiver disponível. Durante replacement, no máximo dois personagens são desenhados ao mesmo tempo.
 
+
+
+## v3.8.0 — movimento orbital e parallax estelar
+
+- Os planetas agora flutuam lentamente em X e Y, com frequências e fases próprias por personagem.
+- A flutuação continua durante falas e pausas e é calculada no tempo da animação, portanto também aparece na renderização exportada.
+- As estrelas passaram a compor o fundo, atrás dos personagens.
+- Durante transições, o campo estelar acompanha o deslocamento com parallax mais sutil e acumulado, reforçando a sensação de profundidade.
+- O movimento usa deslocamentos de Canvas e não altera as coordenadas de calibração do Position Lab.
 
 ## Transições SIU Script v3.7.0
 
