@@ -124,3 +124,5 @@ O Replacement clássico usa até 0,7 s; cada etapa de Rolling usa 0,28 s.
 - `TRANSITION: "suave";` antes de um evento Narrative faz o personagem anterior desaparecer em crossfade até restar somente o fundo estrelado.
 - Narrative pode ser usado em pausas visuais e trechos de narração, mantendo a duração e a posição na timeline e na exportação MP4.
 - A versão Sol (Anã Branca) foi adicionada como personagem independente, reutilizando as expressões faciais do Sol e uma base corporal própria em `assets/characters/sol-ana-branca/base.jpg`.
+
+- `TRANSITION: "suave";` também pode ser usado entre duas expressões diferentes do mesmo personagem (por exemplo, Sagittárius A* `inicio` → `depois`), para fazer crossfade entre imagens-base distintas. Continua inválido antes de uma pausa ou evento sem mudança visual.
