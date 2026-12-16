@@ -21,7 +21,8 @@
   // Ordem oficial usada para calcular o percurso e o sentido das transições.
   const CHARACTER_ORDER = [
     'sol', 'mercurio', 'venus', 'terra', 'lua', 'deimos', 'fobos',
-    'marte', 'ceres', 'jupiter', 'saturno', 'urano', 'netuno', 'plutao'
+    'marte', 'ceres', 'jupiter', 'saturno', 'urano', 'netuno', 'plutao',
+    'proxima-centauri', 'sagittarius-a'
   ];
   const $ = function (id) { return document.getElementById(id); };
   const canvas = $('preview-canvas');
