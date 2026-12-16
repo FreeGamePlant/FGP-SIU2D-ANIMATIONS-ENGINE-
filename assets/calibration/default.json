@@ -11,21 +11,21 @@
         "facing": "right"
       },
       "brabo": {
-        "x": 0.5,
+        "x": 0.54,
         "y": 0.54,
-        "scale": 0.62,
+        "scale": 0.4,
         "facing": "right"
       },
       "assustado": {
-        "x": 0.5,
-        "y": 0.54,
-        "scale": 0.62,
+        "x": 0.53,
+        "y": 0.5,
+        "scale": 0.25,
         "facing": "right"
       },
       "interessado": {
         "x": 0.5,
-        "y": 0.54,
-        "scale": 0.62,
+        "y": 0.53,
+        "scale": 0.34,
         "facing": "right"
       }
     },
@@ -39,140 +39,152 @@
       },
       "interessado": {
         "x": 0.52,
-        "y": 0.54,
-        "scale": 0.25,
+        "y": 0.53,
+        "scale": 0.24,
         "facing": "right"
       },
       "oculos-escuros": {
-        "x": 0.52,
-        "y": 0.54,
-        "scale": 0.25,
+        "x": 0.5,
+        "y": 0.49,
+        "scale": 0.31,
         "facing": "right"
       },
       "assustado": {
         "x": 0.52,
-        "y": 0.54,
-        "scale": 0.25,
+        "y": 0.5,
+        "scale": 0.16,
         "facing": "right"
       },
       "irritado": {
-        "x": 0.52,
-        "y": 0.54,
-        "scale": 0.25,
+        "x": 0.53,
+        "y": 0.53,
+        "scale": 0.27,
         "facing": "right"
       }
     },
     "venus": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
-        "x": 0.53,
+        "x": 0.52,
         "y": 0.53,
         "scale": 0.18,
         "facing": "right"
       },
       "irritada": {
-        "x": 0.53,
+        "x": 0.54,
         "y": 0.53,
-        "scale": 0.18,
+        "scale": 0.33,
         "facing": "right"
       },
       "assustado": {
-        "x": 0.53,
-        "y": 0.53,
+        "x": 0.52,
+        "y": 0.51,
         "scale": 0.18,
         "facing": "right"
       },
       "interessado": {
-        "x": 0.53,
+        "x": 0.52,
         "y": 0.53,
-        "scale": 0.18,
+        "scale": 0.26,
         "facing": "right"
+      },
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
       }
     },
     "terra": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
-        "x": 0.5,
+        "x": 0.51,
         "y": 0.53,
         "scale": 0.2,
         "facing": "right"
       },
       "assustada": {
-        "x": 0.5,
-        "y": 0.53,
-        "scale": 0.2,
+        "x": 0.52,
+        "y": 0.51,
+        "scale": 0.18,
         "facing": "right"
       },
       "interessado": {
-        "x": 0.5,
+        "x": 0.51,
         "y": 0.53,
-        "scale": 0.2,
+        "scale": 0.26,
         "facing": "right"
       },
       "irritado": {
-        "x": 0.5,
+        "x": 0.53,
         "y": 0.53,
-        "scale": 0.2,
+        "scale": 0.29,
         "facing": "right"
+      },
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
       }
     },
     "lua": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
-        "x": 0.5,
+        "x": 0.51,
         "y": 0.53,
         "scale": 0.17,
         "facing": "right"
       },
       "braba": {
-        "x": 0.5,
+        "x": 0.53,
         "y": 0.53,
-        "scale": 0.17,
+        "scale": 0.18,
         "facing": "right"
       },
       "assustada": {
-        "x": 0.5,
-        "y": 0.53,
-        "scale": 0.17,
+        "x": 0.52,
+        "y": 0.5,
+        "scale": 0.18,
         "facing": "right"
       },
       "interessado": {
-        "x": 0.5,
+        "x": 0.52,
         "y": 0.53,
-        "scale": 0.17,
+        "scale": 0.21,
         "facing": "right"
       },
       "irritada": {
-        "x": 0.5,
+        "x": 0.53,
         "y": 0.53,
-        "scale": 0.17,
+        "scale": 0.19,
         "facing": "right"
+      },
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
       }
     },
     "marte": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
-        "x": 0.5,
-        "y": 0.54,
+        "x": 0.52,
+        "y": 0.52,
         "scale": 0.23,
         "facing": "right"
       },
       "assustado": {
-        "x": 0.5,
-        "y": 0.54,
-        "scale": 0.23,
+        "x": 0.52,
+        "y": 0.5,
+        "scale": 0.18,
         "facing": "right"
       },
       "interessado": {
-        "x": 0.5,
-        "y": 0.54,
-        "scale": 0.23,
+        "x": 0.52,
+        "y": 0.52,
+        "scale": 0.22,
         "facing": "right"
       },
       "irritado": {
-        "x": 0.5,
-        "y": 0.54,
-        "scale": 0.23,
+        "x": 0.53,
+        "y": 0.52,
+        "scale": 0.26,
         "facing": "right"
       },
       "_basePosition": {
@@ -189,31 +201,47 @@
         "facing": "right"
       },
       "assustado": {
-        "x": 0.52,
-        "y": 0.54,
-        "scale": 0.24,
+        "x": 0.51,
+        "y": 0.5,
+        "scale": 0.21,
         "facing": "right"
       },
       "interessado": {
         "x": 0.52,
-        "y": 0.54,
-        "scale": 0.24,
+        "y": 0.53,
+        "scale": 0.29,
         "facing": "right"
       },
       "irritado": {
-        "x": 0.52,
+        "x": 0.54,
         "y": 0.54,
-        "scale": 0.24,
+        "scale": 0.32,
         "facing": "right"
       }
     },
     "saturno": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
         "x": 0.53,
         "y": 0.54,
         "scale": 0.27,
         "facing": "right"
+      },
+      "_basePosition": {
+        "x": 0.73,
+        "y": 0.5
+      },
+      "assustado": {
+        "x": 0.52,
+        "y": 0.51,
+        "scale": 0.18,
+        "facing": "center"
+      },
+      "irritado": {
+        "x": 0.53,
+        "y": 0.54,
+        "scale": 0.23,
+        "facing": "center"
       }
     },
     "plutao": {
@@ -226,20 +254,20 @@
       },
       "contente": {
         "x": 0.52,
-        "y": 0.51,
-        "scale": 0.35,
+        "y": 0.53,
+        "scale": 0.24,
         "facing": "right"
       },
       "assustado": {
         "x": 0.52,
         "y": 0.51,
-        "scale": 0.35,
+        "scale": 0.16,
         "facing": "right"
       },
       "irritado": {
-        "x": 0.52,
-        "y": 0.51,
-        "scale": 0.35,
+        "x": 0.54,
+        "y": 0.53,
+        "scale": 0.28,
         "facing": "right"
       }
     },
@@ -256,21 +284,21 @@
         "y": 0.5
       },
       "assustado": {
-        "x": 0.52,
-        "y": 0.53,
-        "scale": 0.24,
+        "x": 0.51,
+        "y": 0.5,
+        "scale": 0.14,
         "facing": "right"
       },
       "interessado": {
         "x": 0.52,
         "y": 0.53,
-        "scale": 0.24,
+        "scale": 0.22,
         "facing": "right"
       },
       "irritado": {
-        "x": 0.52,
-        "y": 0.53,
-        "scale": 0.24,
+        "x": 0.53,
+        "y": 0.54,
+        "scale": 0.22,
         "facing": "right"
       }
     },
@@ -284,7 +312,25 @@
       },
       "_basePosition": {
         "x": 0.5,
-        "y": 0.5
+        "y": 0.53
+      },
+      "assustado": {
+        "x": 0.5,
+        "y": 0.51,
+        "scale": 0.16,
+        "facing": "center"
+      },
+      "interessado": {
+        "x": 0.51,
+        "y": 0.5,
+        "scale": 0.22,
+        "facing": "center"
+      },
+      "irritado": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 0.23,
+        "facing": "center"
       }
     },
     "netuno": {
@@ -298,6 +344,24 @@
       "_basePosition": {
         "x": 0.5,
         "y": 0.62
+      },
+      "interessado": {
+        "x": 0.52,
+        "y": 0.54,
+        "scale": 0.24,
+        "facing": "center"
+      },
+      "assustado": {
+        "x": 0.52,
+        "y": 0.51,
+        "scale": 0.17,
+        "facing": "center"
+      },
+      "irritado": {
+        "x": 0.53,
+        "y": 0.52,
+        "scale": 0.28,
+        "facing": "center"
       }
     },
     "fobos": {
@@ -311,6 +375,24 @@
       "_basePosition": {
         "x": 0.5,
         "y": 0.5
+      },
+      "assustado": {
+        "x": 0.53,
+        "y": 0.52,
+        "scale": 0.2,
+        "facing": "center"
+      },
+      "interessado": {
+        "x": 0.53,
+        "y": 0.53,
+        "scale": 0.23,
+        "facing": "center"
+      },
+      "irritado": {
+        "x": 0.54,
+        "y": 0.54,
+        "scale": 0.24,
+        "facing": "center"
       }
     },
     "deimos": {
@@ -324,6 +406,24 @@
       "_basePosition": {
         "x": 0.5,
         "y": 0.5
+      },
+      "assustado": {
+        "x": 0.52,
+        "y": 0.52,
+        "scale": 0.18,
+        "facing": "center"
+      },
+      "interessado": {
+        "x": 0.52,
+        "y": 0.52,
+        "scale": 0.22,
+        "facing": "center"
+      },
+      "irritado": {
+        "x": 0.53,
+        "y": 0.53,
+        "scale": 0.23,
+        "facing": "center"
       }
     }
   }
