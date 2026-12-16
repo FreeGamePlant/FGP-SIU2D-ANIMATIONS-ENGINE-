@@ -585,7 +585,7 @@
     ctx.translate(horizontalOffset, 0);
 
     const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
-    const maxBaseSize = 850 * getCharacterSize(character) * displayScale;
+    const maxBaseSize = 850 * (getCharacterSize(character) / GLOBAL_CHARACTER_SCALE) * displayScale;
     const basePosition = getBasePosition(character);
     // Flutuação orbital lenta: dois movimentos sobrepostos criam deslocamento
     // orgânico em X/Y sem depender do estado de fala ou pausa.
