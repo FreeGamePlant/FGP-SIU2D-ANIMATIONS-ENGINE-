@@ -242,7 +242,7 @@
       const raw = match[3].trim();
 
       if (normalizeToken(match[1]) === 'NARRATIVE' && command === 'NARRATIVE') {
-        const durationValue = raw.replace(/^\\[\\s*/, '').replace(/\\s*\\]$/, '');
+        const durationValue = raw.replace(/^\[\s*/, '').replace(/\s*\]$/, '');
         const duration = parseDuration(durationValue);
         if (!duration) {
           errors.push('Linha ' + (index + 1) + ': NARRATIVE.NARRATIVE precisa de uma duração positiva, por exemplo NARRATIVE.NARRATIVE: 3.5;');
