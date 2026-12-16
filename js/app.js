@@ -134,9 +134,15 @@
     function addEvent(character, type, expression, duration, text, facing, lineNumber) {
       let previousEvent = events[events.length - 1] || null;
       const characterChanged = Boolean(previousEvent && previousEvent.characterId !== character.id);
+      const sameCharacterVisualChange = Boolean(
+        previousEvent && !characterChanged && previousEvent.expression !== expression
+      );
+      const transitionApplies = characterChanged || Boolean(
+        pendingTransition && pendingTransition.type === 'suave' && sameCharacterVisualChange
+      );
 
-      if (pendingTransition && !characterChanged) {
-        errors.push('Linha ' + pendingTransitionLine + ': TRANSITION foi declarado, mas o próximo evento continua com o mesmo personagem. Remova a transição.');
+      if (pendingTransition && !transitionApplies) {
+        errors.push('Linha ' + pendingTransitionLine + ': TRANSITION exige uma troca de personagem ou uma mudança de expressão do mesmo personagem com "suave".');
       } else if (characterChanged && !pendingTransition) {
         errors.push('Linha ' + lineNumber + ': troca de personagem sem TRANSITION. Use "suave", "replacement", ["Dir"|"Esc"] ou "rolling", ["origem","destino"].');
       }
@@ -183,8 +189,8 @@
       } else {
         const direction = characterChanged && pendingTransition ? pendingTransition.direction : null;
         pushEvent(character, type, expression, duration, text, facing,
-          characterChanged && pendingTransition ? pendingTransition.type : null,
-          direction, characterChanged ? previousEvent : null);
+          transitionApplies && pendingTransition ? pendingTransition.type : null,
+          direction, transitionApplies ? previousEvent : null);
       }
       pendingTransition = null;
       pendingTransitionLine = null;
