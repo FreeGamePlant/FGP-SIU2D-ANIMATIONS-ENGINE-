@@ -597,11 +597,13 @@
     const phase = String(character.id || '').split('').reduce(function (sum, char) {
       return sum + char.charCodeAt(0);
     }, 0) * 0.037;
+    // Flutuação espacial mais evidente, mas ainda lenta e contínua:
+    // ondas independentes em X e Y evitam um movimento mecânico em linha reta.
     const driftX = character.disableBob ? 0
-      : Math.sin(elapsed * 0.42 + phase) * 27 + Math.sin(elapsed * 0.21 + phase * 1.7) * 9;
+      : Math.sin(elapsed * 0.34 + phase) * 42 + Math.sin(elapsed * 0.17 + phase * 1.7) * 14;
     const driftY = character.disableBob ? 0
-      : Math.sin(elapsed * 0.34 + phase * 1.3) * 23 + Math.sin(elapsed * 0.17 + phase * 0.7) * 8;
-    const driftRotation = character.disableBob ? 0 : Math.sin(elapsed * 0.28 + phase) * 0.42;
+      : Math.sin(elapsed * 0.29 + phase * 1.3) * 36 + Math.sin(elapsed * 0.145 + phase * 0.7) * 12;
+    const driftRotation = character.disableBob ? 0 : Math.sin(elapsed * 0.24 + phase) * 0.48;
     const rotationSpeed = Number(character.rotationSpeed) || 0;
     if (rotationSpeed || driftRotation) {
       const rotationCenterX = W * basePosition.x + driftX;
