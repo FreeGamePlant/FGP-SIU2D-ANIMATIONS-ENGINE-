@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.7.0 — suave, replacement and rolling transitions */
+/* FGP SIU2D Animations Engine v3.8.0 — orbital drift and starfield parallax */
 (function () {
   'use strict';
 
@@ -474,21 +474,23 @@
     context.fillRect(0, 0, width, height);
   }
 
-  function drawForegroundStars(context, width, height) {
-    // Estrelas brancas nos cantos, desenhadas por último para ficarem sobre toda a cena.
+  function drawForegroundStars(context, width, height, offsetX, offsetY) {
+    // As estrelas agora pertencem ao fundo e acompanham a parallax das transições.
     const stars = [
       [0.035,0.035,3.2],[0.09,0.075,1.8],[0.15,0.025,2.2],[0.045,0.16,1.5],[0.12,0.19,1.8],[0.19,0.11,1.4],
       [0.84,0.035,3.0],[0.93,0.08,1.8],[0.97,0.16,1.5],[0.88,0.19,2.0],[0.78,0.11,1.4],[0.96,0.025,2.0],
       [0.035,0.84,1.8],[0.09,0.93,2.0],[0.17,0.97,2.8],[0.045,0.77,1.5],[0.14,0.86,1.8],[0.19,0.95,1.4],
       [0.84,0.96,2.8],[0.94,0.91,1.8],[0.97,0.82,1.5],[0.88,0.78,2.0],[0.78,0.9,1.4],[0.96,0.98,2.0]
     ];
+    const shiftX = Number(offsetX) || 0;
+    const shiftY = Number(offsetY) || 0;
     context.save();
     context.fillStyle = '#ffffff';
     context.shadowColor = '#ffffff';
     context.shadowBlur = 5;
     stars.forEach(function (star, index) {
-      const x = star[0] * width;
-      const y = star[1] * height;
+      const x = ((star[0] * width + shiftX) % width + width) % width;
+      const y = ((star[1] * height + shiftY) % height + height) % height;
       const radius = star[2] * width / 1080;
       context.globalAlpha = index % 4 === 0 ? 0.95 : 0.72;
       context.beginPath();
@@ -590,13 +592,22 @@
     const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
     const maxBaseSize = 850 * getCharacterSize(character) * displayScale;
     const basePosition = getBasePosition(character);
-    const bob = character.disableBob ? 0 : Math.sin(elapsed * 2.1) * 11;
+    // Flutuação orbital lenta: dois movimentos sobrepostos criam deslocamento
+    // orgânico em X/Y sem depender do estado de fala ou pausa.
+    const phase = String(character.id || '').split('').reduce(function (sum, char) {
+      return sum + char.charCodeAt(0);
+    }, 0) * 0.037;
+    const driftX = character.disableBob ? 0
+      : Math.sin(elapsed * 0.47 + phase) * 12 + Math.sin(elapsed * 0.23 + phase * 1.7) * 4;
+    const driftY = character.disableBob ? 0
+      : Math.sin(elapsed * 0.39 + phase * 1.3) * 14 + Math.sin(elapsed * 0.19 + phase * 0.7) * 5;
+    const driftRotation = character.disableBob ? 0 : Math.sin(elapsed * 0.31 + phase) * 0.22;
     const rotationSpeed = Number(character.rotationSpeed) || 0;
-    if (rotationSpeed) {
-      const rotationCenterX = W * basePosition.x;
-      const rotationCenterY = H * basePosition.y + bob;
+    if (rotationSpeed || driftRotation) {
+      const rotationCenterX = W * basePosition.x + driftX;
+      const rotationCenterY = H * basePosition.y + driftY;
       ctx.translate(rotationCenterX, rotationCenterY);
-      ctx.rotate(elapsed * rotationSpeed * Math.PI / 180);
+      ctx.rotate((elapsed * rotationSpeed + driftRotation) * Math.PI / 180);
       ctx.translate(-rotationCenterX, -rotationCenterY);
     }
 
@@ -608,14 +619,14 @@
       : 0;
     const squashX = 1 + speechPulse * 0.045;
     const squashY = 1 - speechPulse * 0.065;
-    const transformCenterX = W * basePosition.x;
-    const transformCenterY = H * basePosition.y + bob;
+    const transformCenterX = W * basePosition.x + driftX;
+    const transformCenterY = H * basePosition.y + driftY;
 
     ctx.translate(transformCenterX, transformCenterY);
     ctx.scale(squashX, squashY);
     ctx.translate(-transformCenterX, -transformCenterY);
 
-    const baseX = W * basePosition.x - maxBaseSize / 2;
+    const baseX = W * basePosition.x + driftX - maxBaseSize / 2;
     const baseY = transformCenterY - maxBaseSize / 2;
     let baseRect = null;
 
@@ -658,11 +669,51 @@
     drawEventOverlay(event);
   }
 
+  function getStarTransitionMotion(event, elapsed, shouldAnimate) {
+    if (!event) return { x: 0, y: 0 };
+    let offsetX = 0;
+    let offsetY = 0;
+    const lastIndex = Math.min(event.id, state.events.length - 1);
+
+    for (let index = 0; index <= lastIndex; index += 1) {
+      const transitionEvent = state.events[index];
+      if (!transitionEvent || !transitionEvent.transition || transitionEvent.previousEventId === null) continue;
+      const previous = state.events[transitionEvent.previousEventId];
+      let sign = transitionEvent.transitionDirection === 'left' ? -1 : 1;
+      if (transitionEvent.transition === 'suave' && previous) {
+        const fromIndex = CHARACTER_ORDER.indexOf(previous.characterId);
+        const toIndex = CHARACTER_ORDER.indexOf(transitionEvent.characterId);
+        sign = toIndex < fromIndex ? -1 : 1;
+      }
+
+      const isCurrent = index === event.id;
+      let progress = isCurrent && shouldAnimate ? 0 : 1;
+      if (isCurrent && shouldAnimate) {
+        const duration = Math.min(
+          transitionEvent.transition === 'rolling' ? ROLLING_TRANSITION_DURATION
+            : transitionEvent.transition === 'replacement' ? REPLACEMENT_TRANSITION_DURATION
+              : CHARACTER_TRANSITION_DURATION,
+          transitionEvent.duration
+        );
+        progress = Math.max(0, Math.min(1, (elapsed - transitionEvent.startTime) / duration));
+      }
+      // Deslocamento acumulado e em parallax: o campo estelar atravessa a cena
+      // junto com as trocas, mas em uma camada mais distante e com percurso menor.
+      offsetX += sign * 150 * progress;
+      offsetY += sign * 18 * progress;
+    }
+    return { x: offsetX, y: offsetY };
+  }
+
   function drawFrame(event, elapsed) {
     drawBackground(ctx, W, H);
-    if (!event) { drawForegroundStars(ctx, W, H); return; }
-
     const shouldAnimate = state.playing || state.exporting;
+    const starMotion = getStarTransitionMotion(event, elapsed, shouldAnimate);
+    // As estrelas são desenhadas antes dos personagens: agora são parte do espaço,
+    // não uma sobreposição que passa por cima dos planetas.
+    drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
+    if (!event) return;
+
     const eventElapsed = Math.max(0, elapsed - event.startTime);
     const previousEvent = event.previousEventId === null
       ? null
@@ -708,7 +759,6 @@
       drawEventScene(event, elapsed, 1, 0);
     }
 
-    drawForegroundStars(ctx, W, H);
   }
 
   function renderLab() {
