@@ -4,7 +4,7 @@
 
   const MANIFEST_URL = 'assets/manifest.json';
   const STORAGE_SCRIPT = 'fgp-siu2d-script-v3';
-  const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v4';
+  const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v5';
   const W = 1080;
   const H = 1920;
   const FPS = 30;
@@ -527,19 +527,15 @@
     // A escala é relativa à largura real da base; a proporção original do PNG é preservada.
     const width = baseWidth * position.scale;
     const height = width * (image.naturalHeight / image.naturalWidth);
-    // Cada rosto flutua de forma sutil e com fase própria, sem perder o alinhamento com o astro.
-    const phase = String(character.id || '').split('').reduce(function (sum, char) {
-      return sum + char.charCodeAt(0);
-    }, 0) * 0.037;
-    const driftX = labMode ? 0 : Math.sin(time * 1.35 + phase) * 2.4;
-    const driftY = labMode ? 0 : Math.sin(time * 1.75 + phase * 1.3) * 2.1;
-    const driftRotation = labMode ? 0 : Math.sin(time * 1.1 + phase) * 0.55;
-    const centerX = baseX + position.x * baseWidth + driftX;
-    const centerY = baseY + position.y * baseHeight + driftY;
+    // O rosto permanece rigidamente preso à base: toda flutuação, deslocamento,
+    // squash/stretch e transição já são aplicados à camada do personagem.
+    // Não adicionar um segundo drift aqui, pois isso faz a expressão escapar do astro.
+    const centerX = baseX + position.x * baseWidth;
+    const centerY = baseY + position.y * baseHeight;
     context.save();
     context.translate(centerX, centerY);
-    // Rotação calibrada do rosto + oscilação natural; a base do planeta permanece intacta.
-    const faceRotation = (Number(character.faceRotation) || 0) + driftRotation;
+    // Rotação fixa por personagem. Urano mantém o rosto deitado (-90°) em todos os quadros.
+    const faceRotation = Number(character.faceRotation) || 0;
     if (faceRotation) context.rotate(faceRotation * Math.PI / 180);
     const direction = facing || position.facing || 'center';
     if (direction === 'left') context.scale(-1, 1);
