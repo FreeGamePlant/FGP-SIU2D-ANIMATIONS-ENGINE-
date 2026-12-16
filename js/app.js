@@ -510,6 +510,15 @@
       const x = (star.x * width + shiftX) % width;
       const y = (star.y * height + shiftY) % height;
       const radius = star.radius * scale;
+      // Zona circular de respiro no centro: as estrelas continuam em primeiro plano
+      // no restante do quadro, mas não atravessam a área central dos planetas.
+      const centerX = width / 2;
+      const centerY = height / 2;
+      const clearRadius = width * 0.34;
+      const dx = x - centerX;
+      const dy = y - centerY;
+      if (dx * dx + dy * dy < clearRadius * clearRadius) return;
+
       const xs = [x];
       const ys = [y];
       if (x < radius + 1) xs.push(x + width);
