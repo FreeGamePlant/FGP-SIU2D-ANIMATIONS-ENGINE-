@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.8.5 — restored character scale and seamless starfield */
+/* FGP SIU2D Animations Engine v3.8.7 — organized assets and expression-specific character bases */
 (function () {
   'use strict';
 
@@ -413,9 +413,10 @@
     (events || []).forEach(function (event) {
       const character = state.characters.find(function (item) { return item.id === event.characterId; });
       if (!character) return;
-      if (character.base) paths.push(character.base);
-      if (character.face === false) return;
+      if (character.face === false) { if (character.base) paths.push(character.base); return; }
       const face = resolveExpression(character, event.expression);
+      const basePath = face && face.base ? face.base : character.base;
+      if (basePath) paths.push(basePath);
       if (face) paths.push(face.talk, face.pause);
     });
     return Array.from(new Set(paths.filter(Boolean)));
@@ -434,7 +435,7 @@
     if (!character) return;
     const expression = state.labExpression;
     const face = character.face === false ? null : resolveExpression(character, expression);
-    const paths = [character.base];
+    const paths = [face && face.base ? face.base : character.base];
     if (face) paths.push(face.talk, face.pause);
     await loadImagesWithLimit(paths, null, 3);
     if (state.labCharacter === character.id && state.labExpression === expression) renderLab();
@@ -618,7 +619,9 @@
     const character = state.characters.find(function (c) { return c.id === event.characterId; });
     if (!character) return;
 
-    const base = state.imageCache[character.base];
+    const face = character.face === false ? null : resolveExpression(character, event.expression);
+    const basePath = face && face.base ? face.base : character.base;
+    const base = state.imageCache[basePath];
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
     const horizontalOffset = Number(offsetX) || 0;
@@ -807,7 +810,9 @@
     if (!state.manifest) return;
     const character = state.characters.find(function (c) { return c.id === state.labCharacter; }) || state.characters[0];
     const expression = state.labExpression;
-    const base = state.imageCache[character.base];
+    const face = character.face === false ? null : resolveExpression(character, expression);
+    const basePath = face && face.base ? face.base : character.base;
+    const base = state.imageCache[basePath];
     const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
     const boxSize = 560 * (getCharacterSize(character) / GLOBAL_CHARACTER_SCALE) * displayScale;
     const basePosition = getBasePosition(character);

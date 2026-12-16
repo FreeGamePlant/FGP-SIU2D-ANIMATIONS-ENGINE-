@@ -1,5 +1,5 @@
 {
-  "version": "3.6.0",
+  "version": "3.7.0",
   "canvas": {
     "width": 1080,
     "height": 1920,
@@ -37,7 +37,7 @@
       "token": "SOL",
       "name": "Sol",
       "color": "#f1b94d",
-      "base": "sol.jpg",
+      "base": "assets/characters/sol/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -58,7 +58,7 @@
       "token": "MERCURIO",
       "name": "Mercúrio",
       "color": "#b5a99d",
-      "base": "mercurio.jpg",
+      "base": "assets/characters/mercurio/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -80,7 +80,7 @@
       "token": "VENUS",
       "name": "Vênus",
       "color": "#d58c55",
-      "base": "venus.jpg",
+      "base": "assets/characters/venus/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -98,7 +98,7 @@
       "token": "TERRA",
       "name": "Terra",
       "color": "#39a96b",
-      "base": "terra.jpg",
+      "base": "assets/characters/terra/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -116,7 +116,7 @@
       "token": "LUA",
       "name": "Lua",
       "color": "#d4d8e3",
-      "base": "lua.jpg",
+      "base": "assets/characters/lua/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -144,7 +144,7 @@
       "token": "MARTE",
       "name": "Marte",
       "color": "#c95d4a",
-      "base": "marte.jpg",
+      "base": "assets/characters/marte/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -162,7 +162,7 @@
       "token": "JUPITER",
       "name": "Júpiter",
       "color": "#d79a58",
-      "base": "jupiter.jpg",
+      "base": "assets/characters/jupiter/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -180,7 +180,7 @@
       "token": "SATURNO",
       "name": "Saturno",
       "color": "#c9a56b",
-      "base": "saturno.jpg",
+      "base": "assets/characters/saturno/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.44,
@@ -197,7 +197,7 @@
       "token": "URANO",
       "name": "Urano",
       "color": "#70c8d7",
-      "base": "urano.jpg",
+      "base": "assets/characters/urano/base.jpg",
       "faceRotation": -90,
       "calibration": {
         "x": 0.5,
@@ -216,7 +216,7 @@
       "token": "NETUNO",
       "name": "Netuno",
       "color": "#4c83d7",
-      "base": "netuno.jpg",
+      "base": "assets/characters/netuno/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -237,7 +237,7 @@
       "token": "PLUTAO",
       "name": "Plutão",
       "color": "#9a7cbd",
-      "base": "plutao.jpg",
+      "base": "assets/characters/plutao/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -258,7 +258,7 @@
       "token": "CERES",
       "name": "Ceres",
       "color": "#a9a9a9",
-      "base": "ceres.jpg",
+      "base": "assets/characters/ceres/base.jpg",
       "calibration": {
         "x": 0.555,
         "y": 0.5,
@@ -276,7 +276,7 @@
       "token": "FOBOS",
       "name": "Fobos",
       "color": "#b5a4a0",
-      "base": "fobos.jpg",
+      "base": "assets/characters/fobos/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -294,7 +294,7 @@
       "token": "DEIMOS",
       "name": "Deimos",
       "color": "#b5a4a0",
-      "base": "deimos.jpg",
+      "base": "assets/characters/deimos/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -323,6 +323,53 @@
         "scale": 0
       },
       "expressions": {}
+    },
+    {
+      "id": "sagittarius-a",
+      "token": "SAGITTARIUSA",
+      "name": "Sagittárius A*",
+      "color": "#d58a48",
+      "base": "assets/characters/sagittarius-a/inicio.jpg",
+      "calibration": {
+        "x": 0.5,
+        "y": 0.45,
+        "scale": 0.48
+      },
+      "expressions": {
+        "normal": {
+          "base": "assets/characters/sagittarius-a/inicio.jpg",
+          "talk": "assets/expressions/characters/sagittarius-a/inicio/fala.png",
+          "pause": "assets/expressions/characters/sagittarius-a/inicio/pausa.png"
+        },
+        "inicio": {
+          "base": "assets/characters/sagittarius-a/inicio.jpg",
+          "talk": "assets/expressions/characters/sagittarius-a/inicio/fala.png",
+          "pause": "assets/expressions/characters/sagittarius-a/inicio/pausa.png"
+        },
+        "depois": {
+          "base": "assets/characters/sagittarius-a/depois.jpg",
+          "talk": "assets/expressions/characters/sagittarius-a/depois/fala.png",
+          "pause": "assets/expressions/characters/sagittarius-a/depois/pausa.png"
+        }
+      }
+    },
+    {
+      "id": "proxima-centauri",
+      "token": "PROXIMACENTAURI",
+      "name": "Próxima Centauri",
+      "color": "#d65b42",
+      "base": "assets/characters/proxima-centauri/base.jpg",
+      "calibration": {
+        "x": 0.5,
+        "y": 0.45,
+        "scale": 0.48
+      },
+      "expressions": {
+        "normal": {
+          "talk": "assets/expressions/characters/proxima-centauri/normal/fala.png",
+          "pause": "assets/expressions/characters/proxima-centauri/normal/pausa.png"
+        }
+      }
     }
   ]
 }
