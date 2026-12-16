@@ -4,8 +4,7 @@
 
   const MANIFEST_URL = 'assets/manifest.json';
   const STORAGE_SCRIPT = 'fgp-siu2d-script-v3';
-  const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v3';
-  const STORAGE_CERES_CALIBRATION = 'fgp-siu2d-face-calibration-v4';
+  const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v4';
   const W = 1080;
   const H = 1920;
   const FPS = 30;
@@ -1314,34 +1313,6 @@
           });
         }
       } catch (error) { /* Mantém as calibrações padrão se o armazenamento local estiver inválido. */ }
-
-      // Aplica as coordenadas oficiais de Ceres, Fobos e Deimos uma única vez.
-      const normalFaceCalibration = {
-        ceres: { x: 0.52, y: 0.53, scale: 0.24, facing: 'right' },
-        fobos: { x: 0.52, y: 0.54, scale: 0.17, facing: 'right' },
-        deimos: { x: 0.52, y: 0.54, scale: 0.16, facing: 'right' }
-      };
-      try {
-        if (localStorage.getItem(STORAGE_CERES_CALIBRATION) !== '4') {
-          const storedPositions = JSON.parse(localStorage.getItem(STORAGE_POSITIONS) || '{}') || {};
-          Object.keys(normalFaceCalibration).forEach(function (characterId) {
-            const positions = Object.assign({}, state.positions[characterId] || {});
-            positions.normal = Object.assign({}, normalFaceCalibration[characterId]);
-            state.positions[characterId] = positions;
-            const storedCharacter = Object.assign({}, storedPositions[characterId] || {});
-            storedCharacter.normal = Object.assign({}, normalFaceCalibration[characterId]);
-            storedPositions[characterId] = storedCharacter;
-          });
-          localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(storedPositions));
-          localStorage.setItem(STORAGE_CERES_CALIBRATION, '4');
-        }
-      } catch (error) {
-        Object.keys(normalFaceCalibration).forEach(function (characterId) {
-          const positions = Object.assign({}, state.positions[characterId] || {});
-          positions.normal = Object.assign({}, normalFaceCalibration[characterId]);
-          state.positions[characterId] = positions;
-        });
-      }
 
       renderCharacterLibrary();
       $('lab-character').replaceChildren();
