@@ -4,7 +4,7 @@
 
   const MANIFEST_URL = 'assets/manifest.json';
   const STORAGE_SCRIPT = 'fgp-siu2d-script-v3';
-  const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v2';
+  const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v3';
   const STORAGE_CERES_CALIBRATION = 'fgp-siu2d-face-calibration-v4';
   const W = 1080;
   const H = 1920;
