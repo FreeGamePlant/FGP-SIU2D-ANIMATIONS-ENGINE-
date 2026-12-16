@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v3.8.7
+# FGP SIU2D Animations Engine — v3.9.0
 
 A engine agora compõe personagens com imagens em camadas: base JPG + expressão PNG transparente. O Canvas é animado em JavaScript e o resultado final continua sendo exportado como MP4 H.264.
 
@@ -116,3 +116,11 @@ O Replacement clássico usa até 0,7 s; cada etapa de Rolling usa 0,28 s.
 - Sagittárius A* possui as expressões `inicio` e `depois`; cada estado pode selecionar sua própria imagem-base e seus quadros de fala/pausa.
 - Próxima Centauri possui expressão normal própria.
 - Os personagens novos também estão disponíveis para o SIU Script e para as transições rolling.
+
+
+## v3.9.0 — Narrative e Sol anã branca
+
+- `NARRATIVE.NARRATIVE: 3.5;` cria um evento sem personagem: apenas o fundo estrelado, sem nome ou legenda de personagem. A duração é informada em segundos; também aceita a forma `NARRATIVE.NARRATIVE: [3.5];`.
+- `TRANSITION: "suave";` antes de um evento Narrative faz o personagem anterior desaparecer em crossfade até restar somente o fundo estrelado.
+- Narrative pode ser usado em pausas visuais e trechos de narração, mantendo a duração e a posição na timeline e na exportação MP4.
+- A versão Sol (Anã Branca) foi adicionada como personagem independente, reutilizando as expressões faciais do Sol e uma base corporal própria em `assets/characters/sol-ana-branca/base.jpg`.

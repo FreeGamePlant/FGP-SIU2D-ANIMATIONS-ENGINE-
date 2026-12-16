@@ -1,5 +1,5 @@
 {
-  "version": "3.7.0",
+  "version": "3.9.0",
   "canvas": {
     "width": 1080,
     "height": 1920,
@@ -38,6 +38,27 @@
       "name": "Sol",
       "color": "#f1b94d",
       "base": "assets/characters/sol/base.jpg",
+      "calibration": {
+        "x": 0.5,
+        "y": 0.45,
+        "scale": 0.54
+      },
+      "expressions": {
+        "normal": {
+          "talk": "assets/expressions/characters/sol/normal/fala.png",
+          "pause": "assets/expressions/characters/sol/normal/pausa.png"
+        },
+        "brabo": "shared:irritado",
+        "assustado": "shared:assustado",
+        "interessado": "shared:interessado"
+      }
+    },
+    {
+      "id": "sol-ana-branca",
+      "token": "SOLANABRANCA",
+      "name": "Sol (Anã Branca)",
+      "color": "#d9dce8",
+      "base": "assets/characters/sol-ana-branca/base.jpg",
       "calibration": {
         "x": 0.5,
         "y": 0.45,

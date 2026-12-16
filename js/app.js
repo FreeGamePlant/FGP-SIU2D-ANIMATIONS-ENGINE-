@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.8.7 — organized assets and expression-specific character bases */
+/* FGP SIU2D Animations Engine v3.9.0 — Narrative scenes and white-dwarf Sun */
 (function () {
   'use strict';
 
@@ -20,7 +20,7 @@
   const IMAGE_LOAD_CONCURRENCY = 4;
   // Ordem oficial usada para calcular o percurso e o sentido das transições.
   const CHARACTER_ORDER = [
-    'sol', 'mercurio', 'venus', 'terra', 'lua', 'deimos', 'fobos',
+    'sol', 'sol-ana-branca', 'mercurio', 'venus', 'terra', 'lua', 'deimos', 'fobos',
     'marte', 'ceres', 'jupiter', 'saturno', 'urano', 'netuno', 'plutao',
     'proxima-centauri', 'sagittarius-a'
   ];
@@ -238,10 +238,22 @@
 
       const match = line.match(/^([A-ZÀ-Ü_]+)\s*\.\s*([A-ZÀ-Ü_]+)\s*:\s*(.*?)\s*$/i);
       if (!match) { errors.push('Linha ' + (index + 1) + ': comando não reconhecido.'); return; }
-      const character = getCharacter(match[1]);
-      if (!character) { errors.push('Linha ' + (index + 1) + ': personagem "' + match[1] + '" não cadastrado.'); return; }
       const command = normalizeToken(match[2]);
       const raw = match[3].trim();
+
+      if (normalizeToken(match[1]) === 'NARRATIVE' && command === 'NARRATIVE') {
+        const durationValue = raw.replace(/^\\[\\s*/, '').replace(/\\s*\\]$/, '');
+        const duration = parseDuration(durationValue);
+        if (!duration) {
+          errors.push('Linha ' + (index + 1) + ': NARRATIVE.NARRATIVE precisa de uma duração positiva, por exemplo NARRATIVE.NARRATIVE: 3.5;');
+          return;
+        }
+        addEvent({ id: '__narrative__', token: 'NARRATIVE', name: 'Narrative' }, 'narrative', 'normal', duration, '', 'center', index + 1);
+        return;
+      }
+
+      const character = getCharacter(match[1]);
+      if (!character) { errors.push('Linha ' + (index + 1) + ': personagem "' + match[1] + '" não cadastrado.'); return; }
 
       if (command === 'EXPRESSAO') {
         const value = readString(raw) || raw;
@@ -293,7 +305,7 @@
         return;
       }
 
-      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO ou TRANSITION.');
+      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO, TRANSITION ou NARRATIVE.NARRATIVE.');
     });
 
     if (pendingTransition) {
@@ -758,6 +770,17 @@
     }
 
     const eventElapsed = Math.max(0, elapsed - event.startTime);
+    if (event.type === 'narrative') {
+      const previousEvent = event.previousEventId === null ? null : state.events[event.previousEventId];
+      if (shouldAnimate && event.transition === 'suave' && previousEvent && previousEvent.type !== 'narrative') {
+        const transitionDuration = Math.min(CHARACTER_TRANSITION_DURATION, event.duration);
+        const progress = Math.max(0, Math.min(1, eventElapsed / transitionDuration));
+        const outgoingEvent = Object.assign({}, previousEvent, { type: 'pausa', text: '', facing: 'center' });
+        drawCharacterLayer(outgoingEvent, elapsed, 1 - progress, 0);
+      }
+      drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
+      return;
+    }
     const previousEvent = event.previousEventId === null
       ? null
       : state.events[event.previousEventId];
@@ -916,12 +939,12 @@
       const marker = document.createElement('span'); marker.className = 'timeline-marker ' + event.type; marker.textContent = String(index + 1).padStart(2, '0');
       const content = document.createElement('div'); content.className = 'timeline-content';
       const top = document.createElement('div'); top.className = 'timeline-content-top';
-      const title = document.createElement('strong'); title.textContent = event.characterName + ' · ' + (event.type === 'fala' ? 'Fala' : 'Pausa');
+      const title = document.createElement('strong'); title.textContent = event.type === 'narrative' ? 'Narrative · Cena vazia' : event.characterName + ' · ' + (event.type === 'fala' ? 'Fala' : 'Pausa');
       const timing = document.createElement('span'); timing.textContent = event.duration.toFixed(2).replace('.', ',') + ' s';
       top.append(title, timing);
-      const detail = document.createElement('p'); detail.textContent = event.type === 'fala' ? event.text : 'Silêncio · ' + formatLabel(event.expression);
+      const detail = document.createElement('p'); detail.textContent = event.type === 'narrative' ? 'Fundo estrelado · sem personagens' : event.type === 'fala' ? event.text : 'Silêncio · ' + formatLabel(event.expression);
       const directionLabel = event.facing === 'left' ? 'Esquerdo' : event.facing === 'right' ? 'Direito' : 'Nulo';
-      const meta = document.createElement('small'); meta.textContent = formatLabel(event.expression) + ' · olhar: ' + directionLabel + ' · ' + formatTime(event.startTime) + ' → ' + formatTime(event.endTime);
+      const meta = document.createElement('small'); meta.textContent = (event.type === 'narrative' ? 'Sem personagem' : formatLabel(event.expression) + ' · olhar: ' + directionLabel) + ' · ' + formatTime(event.startTime) + ' → ' + formatTime(event.endTime);
       content.append(top, detail, meta);
       const bar = document.createElement('div'); bar.className = 'timeline-bar';
       const fill = document.createElement('span'); fill.className = event.type;
@@ -934,7 +957,7 @@
     state.currentEvent = event;
     state.activeEventId = event ? event.id : null;
     if (!event) { $('current-speaker').textContent = 'AGUARDANDO ROTEIRO'; return; }
-    $('current-speaker').textContent = event.characterName.toUpperCase() + ' · ' + formatLabel(event.expression).toUpperCase() + ' · ' + event.type.toUpperCase();
+    $('current-speaker').textContent = event.type === 'narrative' ? 'NARRATIVE · CENA VAZIA' : event.characterName.toUpperCase() + ' · ' + formatLabel(event.expression).toUpperCase() + ' · ' + event.type.toUpperCase();
     document.querySelectorAll('.timeline-item').forEach(function (node) {
       node.classList.toggle('active', Number(node.dataset.eventId) === event.id);
     });
