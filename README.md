@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v3.8.4
+# FGP SIU2D Animations Engine — v3.8.7
 
 A engine agora compõe personagens com imagens em camadas: base JPG + expressão PNG transparente. O Canvas é animado em JavaScript e o resultado final continua sendo exportado como MP4 H.264.
 
@@ -107,3 +107,12 @@ Coordenadas normais oficiais restauradas para Ceres, Fobos e Deimos. A engine us
 - `TRANSITION: "rolling", ["marte", "urano"];` — percorre os astros intermediários na ordem oficial.
 
 O Replacement clássico usa até 0,7 s; cada etapa de Rolling usa 0,28 s.
+
+
+## v3.8.7 — organização da biblioteca
+
+- As imagens-base dos personagens ficam em `assets/characters/<id>/`.
+- As expressões faciais ficam em `assets/expressions/characters/<id>/`.
+- Sagittárius A* possui as expressões `inicio` e `depois`; cada estado pode selecionar sua própria imagem-base e seus quadros de fala/pausa.
+- Próxima Centauri possui expressão normal própria.
+- Os personagens novos também estão disponíveis para o SIU Script e para as transições rolling.
