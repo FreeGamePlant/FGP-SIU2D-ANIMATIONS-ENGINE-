@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.8.0 — orbital drift and starfield parallax */
+/* FGP SIU2D Animations Engine v3.8.5 — restored character scale and seamless starfield */
 (function () {
   'use strict';
 
@@ -473,28 +473,59 @@
     context.fillRect(0, 0, width, height);
   }
 
+  // Campo determinístico em mosaico: repete-se sem emendas em qualquer direção.
+  // A semente fixa mantém exatamente o mesmo céu entre prévia e exportação.
+  const STAR_FIELD = (function () {
+    let seed = 20261216;
+    function random() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    return Array.from({ length: 320 }, function (_, index) {
+      const radius = index % 32 === 0
+        ? 1.35 + random() * 0.65
+        : 0.38 + Math.pow(random(), 1.8) * 0.9;
+      return {
+        x: random(),
+        y: random(),
+        radius: radius,
+        alpha: 0.38 + random() * 0.52,
+        glow: index % 32 === 0
+      };
+    });
+  })();
+
   function drawForegroundStars(context, width, height, offsetX, offsetY) {
-    // As estrelas agora pertencem ao fundo e acompanham a parallax das transições.
-    const stars = [
-      [0.035,0.035,3.2],[0.09,0.075,1.8],[0.15,0.025,2.2],[0.045,0.16,1.5],[0.12,0.19,1.8],[0.19,0.11,1.4],
-      [0.84,0.035,3.0],[0.93,0.08,1.8],[0.97,0.16,1.5],[0.88,0.19,2.0],[0.78,0.11,1.4],[0.96,0.025,2.0],
-      [0.035,0.84,1.8],[0.09,0.93,2.0],[0.17,0.97,2.8],[0.045,0.77,1.5],[0.14,0.86,1.8],[0.19,0.95,1.4],
-      [0.84,0.96,2.8],[0.94,0.91,1.8],[0.97,0.82,1.5],[0.88,0.78,2.0],[0.78,0.9,1.4],[0.96,0.98,2.0]
-    ];
-    const shiftX = Number(offsetX) || 0;
-    const shiftY = Number(offsetY) || 0;
+    // O céu ocupa o quadro inteiro e se repete horizontal/verticalmente.
+    // Cópias nas bordas evitam que estrelas sumam durante a passagem pelo limite.
+    const shiftX = ((Number(offsetX) || 0) % width + width) % width;
+    const shiftY = ((Number(offsetY) || 0) % height + height) % height;
+    const scale = width / 1080;
     context.save();
     context.fillStyle = '#ffffff';
-    context.shadowColor = '#ffffff';
-    context.shadowBlur = 5;
-    stars.forEach(function (star, index) {
-      const x = ((star[0] * width + shiftX) % width + width) % width;
-      const y = ((star[1] * height + shiftY) % height + height) % height;
-      const radius = star[2] * width / 1080;
-      context.globalAlpha = index % 4 === 0 ? 0.95 : 0.72;
-      context.beginPath();
-      context.arc(x, y, radius, 0, Math.PI * 2);
-      context.fill();
+    context.shadowColor = '#dce8ff';
+    context.shadowBlur = 3 * scale;
+
+    STAR_FIELD.forEach(function (star) {
+      const x = (star.x * width + shiftX) % width;
+      const y = (star.y * height + shiftY) % height;
+      const radius = star.radius * scale;
+      const xs = [x];
+      const ys = [y];
+      if (x < radius + 1) xs.push(x + width);
+      if (x > width - radius - 1) xs.push(x - width);
+      if (y < radius + 1) ys.push(y + height);
+      if (y > height - radius - 1) ys.push(y - height);
+
+      context.globalAlpha = star.alpha;
+      context.shadowBlur = star.glow ? 7 * scale : 2.5 * scale;
+      xs.forEach(function (drawX) {
+        ys.forEach(function (drawY) {
+          context.beginPath();
+          context.arc(drawX, drawY, radius, 0, Math.PI * 2);
+          context.fill();
+        });
+      });
     });
     context.restore();
   }
@@ -585,7 +616,7 @@
     ctx.translate(horizontalOffset, 0);
 
     const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
-    const maxBaseSize = 850 * (getCharacterSize(character) / GLOBAL_CHARACTER_SCALE) * displayScale;
+    const maxBaseSize = 850 * getCharacterSize(character) * displayScale;
     const basePosition = getBasePosition(character);
     // Flutuação orbital lenta: dois movimentos sobrepostos criam deslocamento
     // orgânico em X/Y sem depender do estado de fala ou pausa.
