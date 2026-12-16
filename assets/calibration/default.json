@@ -1,7 +1,6 @@
 {
   "version": "3.0.0",
   "coordinateSpace": "normalized-to-canvas-and-character-base",
-  "note": "Calibrações padrão da FGP. Ajustes salvos no Position Lab têm prioridade sobre estes valores.",
   "positions": {
     "sol": {
       "_baseSize": 1.25,
@@ -151,10 +150,10 @@
       }
     },
     "marte": {
-      "_baseSize": 1.25,
+      "_baseSize": 1,
       "normal": {
-        "x": 0.52,
-        "y": 0.52,
+        "x": 0.5,
+        "y": 0.54,
         "scale": 0.23,
         "facing": "right"
       },
@@ -259,19 +258,19 @@
       "assustado": {
         "x": 0.555,
         "y": 0.5,
-        "scale": 0.24,
+        "scale": 0.09,
         "facing": "right"
       },
       "interessado": {
         "x": 0.555,
         "y": 0.5,
-        "scale": 0.24,
+        "scale": 0.09,
         "facing": "right"
       },
       "irritado": {
         "x": 0.555,
         "y": 0.5,
-        "scale": 0.24,
+        "scale": 0.09,
         "facing": "right"
       }
     },
@@ -289,12 +288,16 @@
       }
     },
     "netuno": {
-      "_baseSize": 1,
+      "_baseSize": 1.25,
       "normal": {
         "x": 0.5,
         "y": 0.54,
         "scale": 0.23,
         "facing": "right"
+      },
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.62
       }
     },
     "fobos": {
