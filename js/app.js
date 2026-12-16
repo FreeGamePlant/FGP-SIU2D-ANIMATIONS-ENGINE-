@@ -598,10 +598,10 @@
       return sum + char.charCodeAt(0);
     }, 0) * 0.037;
     const driftX = character.disableBob ? 0
-      : Math.sin(elapsed * 0.47 + phase) * 12 + Math.sin(elapsed * 0.23 + phase * 1.7) * 4;
+      : Math.sin(elapsed * 0.42 + phase) * 27 + Math.sin(elapsed * 0.21 + phase * 1.7) * 9;
     const driftY = character.disableBob ? 0
-      : Math.sin(elapsed * 0.39 + phase * 1.3) * 14 + Math.sin(elapsed * 0.19 + phase * 0.7) * 5;
-    const driftRotation = character.disableBob ? 0 : Math.sin(elapsed * 0.31 + phase) * 0.22;
+      : Math.sin(elapsed * 0.34 + phase * 1.3) * 23 + Math.sin(elapsed * 0.17 + phase * 0.7) * 8;
+    const driftRotation = character.disableBob ? 0 : Math.sin(elapsed * 0.28 + phase) * 0.42;
     const rotationSpeed = Number(character.rotationSpeed) || 0;
     if (rotationSpeed || driftRotation) {
       const rotationCenterX = W * basePosition.x + driftX;
@@ -709,10 +709,12 @@
     drawBackground(ctx, W, H);
     const shouldAnimate = state.playing || state.exporting;
     const starMotion = getStarTransitionMotion(event, elapsed, shouldAnimate);
-    // As estrelas são desenhadas antes dos personagens: agora são parte do espaço,
-    // não uma sobreposição que passa por cima dos planetas.
-    drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
-    if (!event) return;
+    // As estrelas ficam provisoriamente em primeiro plano porque as bases atuais
+    // são JPG opacos; assim permanecem visíveis nos cantos sobre os personagens.
+    if (!event) {
+      drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
+      return;
+    }
 
     const eventElapsed = Math.max(0, elapsed - event.startTime);
     const previousEvent = event.previousEventId === null
@@ -759,6 +761,9 @@
       drawEventScene(event, elapsed, 1, 0);
     }
 
+    // Camada de estrelas desenhada por último: sobreposição intencional e temporária
+    // até as bases dos personagens serem substituídas por imagens com transparência.
+    drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
   }
 
   function renderLab() {
