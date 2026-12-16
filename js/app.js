@@ -600,10 +600,10 @@
     // Flutuação espacial mais evidente, mas ainda lenta e contínua:
     // ondas independentes em X e Y evitam um movimento mecânico em linha reta.
     const driftX = character.disableBob ? 0
-      : Math.sin(elapsed * 1.35 + phase) * 42 + Math.sin(elapsed * 0.68 + phase * 1.7) * 14;
+      : Math.sin(elapsed * 2.05 + phase) * 42 + Math.sin(elapsed * 1.02 + phase * 1.7) * 14;
     const driftY = character.disableBob ? 0
-      : Math.sin(elapsed * 1.65 + phase * 1.3) * 36 + Math.sin(elapsed * 0.825 + phase * 0.7) * 12;
-    const driftRotation = character.disableBob ? 0 : Math.sin(elapsed * 0.95 + phase) * 0.48;
+      : Math.sin(elapsed * 2.35 + phase * 1.3) * 36 + Math.sin(elapsed * 1.175 + phase * 0.7) * 12;
+    const driftRotation = character.disableBob ? 0 : Math.sin(elapsed * 1.35 + phase) * 0.48;
     const rotationSpeed = Number(character.rotationSpeed) || 0;
     if (rotationSpeed || driftRotation) {
       const rotationCenterX = W * basePosition.x + driftX;
