@@ -8,6 +8,10 @@
 - `PERSONAGEM.DIRECIONAMENTO: "direito";` — direciona a face para a direita.
 - `PERSONAGEM.FALA: "Texto" @2.5;` — cria uma fala; duração é opcional.
 - `PERSONAGEM.PAUSA: 1.2;` — cria uma pausa com duração obrigatória.
+- `BKG.STARS: true;` — ativa ou reativa o campo estrelado.
+- `BKG.STARS: false;` — oculta as estrelas e mantém o fundo preto absoluto.
+
+O comando `BKG.STARS` altera o estado do fundo a partir do próximo evento da linha do tempo. O estado inicial é estrelado e permanece ativo até ser alterado.
 
 ## As três transições
 
