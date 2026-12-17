@@ -142,6 +142,7 @@
     const errors = [];
     const expressions = Object.create(null);
     const directions = Object.create(null);
+    let starsEnabled = true;
     let pendingTransition = null;
     let pendingTransitionLine = null;
     state.characters.forEach(function (c) { expressions[c.id] = 'normal'; directions[c.id] = null; });
@@ -169,6 +170,7 @@
           text: targetText || '', facing: targetFacing || 'center', lineNumber: lineNumber,
           transition: transitionType || null,
           transitionDirection: transitionDirection || null,
+          starsEnabled: starsEnabled,
           previousEventId: previous ? previous.id : null,
           startTime: 0, endTime: 0
         });
@@ -257,6 +259,12 @@
         return;
       }
 
+      const backgroundMatch = line.match(/^BKG\s*\.\s*STARS\s*:\s*(TRUE|FALSE)$/i);
+      if (backgroundMatch) {
+        starsEnabled = backgroundMatch[1].toUpperCase() === 'TRUE';
+        return;
+      }
+
       const match = line.match(/^([A-ZÀ-Ü_]+)\s*\.\s*([A-ZÀ-Ü_]+)\s*:\s*(.*?)\s*$/i);
       if (!match) { errors.push('Linha ' + (index + 1) + ': comando não reconhecido.'); return; }
       const command = normalizeToken(match[2]);
@@ -326,7 +334,7 @@
         return;
       }
 
-      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO, TRANSITION ou NARRATIVE.NARRATIVE.');
+      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO, TRANSITION, NARRATIVE.NARRATIVE ou BKG.STARS.');
     });
 
     if (pendingTransition) {
@@ -799,7 +807,7 @@
         const outgoingEvent = Object.assign({}, previousEvent, { type: 'pausa', text: '', facing: 'center' });
         drawCharacterLayer(outgoingEvent, elapsed, 1 - progress, 0);
       }
-      drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
+      if (event.starsEnabled) drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
       return;
     }
     const previousEvent = event.previousEventId === null
@@ -848,7 +856,7 @@
 
     // Camada de estrelas desenhada por último: sobreposição intencional e temporária
     // até as bases dos personagens serem substituídas por imagens com transparência.
-    drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
+    if (event.starsEnabled) drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
   }
 
   function renderLab() {
