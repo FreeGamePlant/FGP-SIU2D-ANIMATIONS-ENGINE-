@@ -270,6 +270,16 @@
       const command = normalizeToken(match[2]);
       const raw = match[3].trim();
 
+      if (normalizeToken(match[1]) === 'BKG' && command === 'STARS') {
+        const value = raw.replace(/;$/, '').trim().toUpperCase();
+        if (value !== 'TRUE' && value !== 'FALSE') {
+          errors.push('Linha ' + (index + 1) + ': BKG.STARS aceita apenas true ou false.');
+          return;
+        }
+        starsEnabled = value === 'TRUE';
+        return;
+      }
+
       if (normalizeToken(match[1]) === 'NARRATIVE' && command === 'NARRATIVE') {
         const durationValue = raw.replace(/^\[\s*/, '').replace(/\s*\]$/, '');
         const duration = parseDuration(durationValue);
