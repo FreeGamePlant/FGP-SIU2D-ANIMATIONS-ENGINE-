@@ -5,9 +5,9 @@
     "sol": {
       "_baseSize": 1.25,
       "normal": {
-        "x": 0.5,
-        "y": 0.54,
-        "scale": 0.62,
+        "x": 0.51,
+        "y": 0.53,
+        "scale": 0.32,
         "facing": "right"
       },
       "brabo": {
@@ -445,6 +445,51 @@
         "x": 0.52,
         "y": 0.52,
         "scale": 0.16,
+        "facing": "center"
+      }
+    },
+    "sol-ana-branca": {
+      "_baseSize": 0.625,
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "normal": {
+        "x": 0.5,
+        "y": 0.52,
+        "scale": 0.27,
+        "facing": "center"
+      }
+    },
+    "proxima-centauri": {
+      "_baseSize": 0.625,
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "normal": {
+        "x": 0.5,
+        "y": 0.53,
+        "scale": 0.24,
+        "facing": "center"
+      }
+    },
+    "sagittarius-a": {
+      "_baseSize": 0.625,
+      "_basePosition": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "normal": {
+        "x": 0.51,
+        "y": 0.51,
+        "scale": 0.085,
+        "facing": "center"
+      },
+      "depois": {
+        "x": 0.52,
+        "y": 0.51,
+        "scale": 0.24,
         "facing": "center"
       }
     }
