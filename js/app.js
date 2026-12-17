@@ -259,7 +259,7 @@
         return;
       }
 
-      const backgroundMatch = line.match(/^BKG\s*\.\s*STARS\s*:\s*(TRUE|FALSE)$/i);
+      const backgroundMatch = line.match(/^BKG\s*\.\s*STARS\s*:\s*(TRUE|FALSE)\s*;?$/i);
       if (backgroundMatch) {
         starsEnabled = backgroundMatch[1].toUpperCase() === 'TRUE';
         return;
