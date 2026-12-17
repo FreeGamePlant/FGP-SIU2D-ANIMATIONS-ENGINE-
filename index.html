@@ -41,7 +41,7 @@
             <div class="panel-heading"><div><p class="eyebrow">SCRIPT EDITOR</p><h2>SIU Script</h2></div><button class="button button-quiet button-small" id="load-example" type="button">Exemplo</button></div>
             <div class="editor-toolbar"><span class="language-pill">● SIU SCRIPT</span><span class="editor-hint">Uma instrução por linha</span></div>
             <label class="sr-only" for="script-input">Código SIU Script</label>
-            <textarea id="script-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+            <div class="code-editor"><div class="line-numbers" id="line-numbers" aria-hidden="true"><span>1</span></div><textarea id="script-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
             <div class="editor-footer"><p>Comandos: <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code>, <code>DIRECIONAMENTO</code> e <code>TRANSITION</code>. Toda FALA exige direcionamento. Toda troca exige <code>TRANSITION</code>: <code>"suave"</code> ou <code>"replacement"["origem","destino"]</code>. Duração opcional: <code>@2.5</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
             <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Carregando biblioteca de imagens...</span></div>
           </section>
