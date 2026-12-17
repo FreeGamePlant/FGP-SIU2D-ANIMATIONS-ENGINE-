@@ -25,6 +25,21 @@
     'proxima-centauri', 'sagittarius-a'
   ];
   const $ = function (id) { return document.getElementById(id); };
+  function updateLineNumbers() {
+    const editor = $('script-input');
+    const gutter = $('line-numbers');
+    if (!editor || !gutter) return;
+    const count = Math.max(1, editor.value.split('\\n').length);
+    const fragment = document.createDocumentFragment();
+    for (let line = 1; line <= count; line += 1) {
+      const number = document.createElement('span');
+      number.textContent = line;
+      fragment.appendChild(number);
+    }
+    gutter.replaceChildren(fragment);
+    gutter.scrollTop = editor.scrollTop;
+  }
+
   const canvas = $('preview-canvas');
   const ctx = canvas.getContext('2d');
   const labCanvas = $('lab-canvas');
@@ -1306,12 +1321,15 @@
         'MERCURIO.FALA: "Ih, lá vem..." @2;'
       ].join('\n');
       try { localStorage.setItem(STORAGE_SCRIPT, $('script-input').value); } catch (error) {}
+      updateLineNumbers();
       analyzeScript();
     });
     $('play-button').addEventListener('click', playFromStart);
     $('stop-button').addEventListener('click', function () { stopPlayback(true); });
     $('export-button').addEventListener('click', exportAnimation);
+    $('script-input').addEventListener('scroll', function () { $('line-numbers').scrollTop = this.scrollTop; });
     $('script-input').addEventListener('input', function () {
+      updateLineNumbers();
       try { localStorage.setItem(STORAGE_SCRIPT, $('script-input').value); } catch (error) {}
       if ($('analyze-button').disabled) {
         state.analysisToken += 1;
@@ -1396,6 +1414,7 @@
       let savedScript = '';
       try { savedScript = localStorage.getItem(STORAGE_SCRIPT) || ''; } catch (error) {}
       $('script-input').value = savedScript || '';
+      updateLineNumbers();
       drawFrame(null, 0);
       updateAssetNotice('Carregamento sob demanda', 'A engine carrega somente as imagens usadas no roteiro ou no Position Lab.', 'loading');
       setDiagnostics('Engine pronta. Escreva ou carregue um roteiro para validar e preparar os arquivos necessários.', 'success');
