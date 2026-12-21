@@ -1169,7 +1169,7 @@
 
   function drawFrame(event, elapsed) {
     drawBackground(ctx, W, H);
-    const shouldAnimate = state.playing || state.exporting;
+    const shouldAnimate = state.playing || state.exporting || state.seeking;
     const starMotion = getStarTransitionMotion(event, elapsed, shouldAnimate);
     if (!event) {
       drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
