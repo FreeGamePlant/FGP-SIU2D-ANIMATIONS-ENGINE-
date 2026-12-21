@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v4.2.0 — Visual layer composition */
+/* FGP SIU2D Animations Engine v4.3.0 — Animated scene entrances */
 (function () {
   'use strict';
 
@@ -11,6 +11,7 @@
   const CHARACTER_TRANSITION_DURATION = 0.45;
   // Cada etapa atravessa a tela em cerca de 8 quadros a 30 FPS.
   const REPLACEMENT_TRANSITION_DURATION = 0.7;
+  const SCENE_ENTRY_DURATION = 0.7;
   // Rolling mantém etapas curtas para percorrer os astros intermediários.
   const ROLLING_TRANSITION_DURATION = 0.28;
   // Limite rígido: somente o personagem que sai e o que entra podem ser desenhados juntos.
@@ -212,6 +213,28 @@
       return event;
     }
 
+    function updateSceneEnterSnapshot(characterId) {
+      for (let index = events.length - 1; index >= 0; index -= 1) {
+        const event = events[index];
+        if (event.type !== 'scene_enter' || !event.sceneEffect ||
+            event.sceneEffect.characterId !== characterId) continue;
+        const actor = (event.sceneActors || []).find(function (item) {
+          return item.characterId === characterId;
+        });
+        const current = sceneActors[characterId];
+        if (actor && current) {
+          actor.expression = current.expression;
+          actor.facing = current.facing;
+          actor.x = current.x;
+          actor.y = current.y;
+          actor.scale = current.scale;
+          actor.layer = current.layer || 0;
+          event.sceneActors.sort(function (a, b) { return a.layer - b.layer; });
+        }
+        return;
+      }
+    }
+
     function addEvent(character, type, expression, duration, text, facing, lineNumber) {
       let previousEvent = events[events.length - 1] || null;
       const characterChanged = Boolean(previousEvent && previousEvent.characterId !== character.id);
@@ -351,9 +374,16 @@
       }
 
       if (subject === 'CENA' && command === 'MOSTRAR') {
-        const character = getCharacter(readString(raw));
-        if (!character) {
-          errors.push('Linha ' + (index + 1) + ': CENA.MOSTRAR precisa receber o nome de um personagem cadastrado entre aspas.');
+        const showMatch = raw.match(/^("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\\s*,\\s*\\[\\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\\s*\\]$/);
+        if (!showMatch) {
+          errors.push('Linha ' + (index + 1) + ': use CENA.MOSTRAR: "Personagem", ["Esc"|"Dir"]; para definir o lado de entrada.');
+          return;
+        }
+        const character = getCharacter(readString(showMatch[1]));
+        const entrySide = normalizeToken(readString(showMatch[2]));
+        const entryDirections = { ESC: 'left', DIR: 'right' };
+        if (!character || !entryDirections[entrySide]) {
+          errors.push('Linha ' + (index + 1) + ': CENA.MOSTRAR precisa de um personagem cadastrado e da origem "Esc" ou "Dir".');
           return;
         }
         if (!sceneMode && events.length) {
@@ -375,6 +405,11 @@
           scale: sceneScale(character.id),
           layer: sceneLayers[character.id] || 0
         };
+        pushSceneEvent('scene_enter', SCENE_ENTRY_DURATION, character, '', 'center', index + 1, {
+          type: 'enter',
+          characterId: character.id,
+          direction: entryDirections[entrySide]
+        });
         return;
       }
 
@@ -434,7 +469,10 @@
           return;
         }
         expressions[character.id] = expression;
-        if (sceneActors[character.id]) sceneActors[character.id].expression = expression;
+        if (sceneActors[character.id]) {
+          sceneActors[character.id].expression = expression;
+          updateSceneEnterSnapshot(character.id);
+        }
         return;
       }
 
@@ -456,7 +494,10 @@
           return;
         }
         sceneLayers[character.id] = layer;
-        if (sceneActors[character.id]) sceneActors[character.id].layer = layer;
+        if (sceneActors[character.id]) {
+          sceneActors[character.id].layer = layer;
+          updateSceneEnterSnapshot(character.id);
+        }
         return;
       }
 
@@ -496,6 +537,7 @@
         if (sceneActors[character.id]) {
           sceneActors[character.id].x = position.x;
           sceneActors[character.id].y = position.y;
+          updateSceneEnterSnapshot(character.id);
         }
         return;
       }
@@ -511,7 +553,10 @@
           return;
         }
         sceneScales[character.id] = scale;
-        if (sceneActors[character.id]) sceneActors[character.id].scale = scale;
+        if (sceneActors[character.id]) {
+          sceneActors[character.id].scale = scale;
+          updateSceneEnterSnapshot(character.id);
+        }
         return;
       }
 
@@ -810,7 +855,7 @@
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     }
-    return Array.from({ length: 320 }, function (_, index) {
+    return Array.from({ length: 560 }, function (_, index) {
       const radius = index % 32 === 0
         ? 1.35 + random() * 0.65
         : 0.38 + Math.pow(random(), 1.8) * 0.9;
@@ -839,15 +884,6 @@
       const x = (star.x * width + shiftX) % width;
       const y = (star.y * height + shiftY) % height;
       const radius = star.radius * scale;
-      // Zona circular de respiro no centro: as estrelas continuam em primeiro plano
-      // no restante do quadro, mas não atravessam a área central dos planetas.
-      const centerX = width / 2;
-      const centerY = height / 2;
-      const clearRadius = width * 0.34;
-      const dx = x - centerX;
-      const dy = y - centerY;
-      if (dx * dx + dy * dy < clearRadius * clearRadius) return;
-
       const xs = [x];
       const ys = [y];
       if (x < radius + 1) xs.push(x + width);
@@ -1113,13 +1149,16 @@
         text: ''
       };
       let offsetX = 0;
-      if (event.sceneEffect && event.sceneEffect.type === 'hide' &&
-          event.sceneEffect.characterId === actor.characterId) {
+      if (event.sceneEffect && event.sceneEffect.characterId === actor.characterId &&
+          (event.sceneEffect.type === 'hide' || event.sceneEffect.type === 'enter')) {
         const progress = Math.max(0, Math.min(1, eventElapsed / Math.max(0.001, event.duration)));
         const eased = progress * progress * (3 - 2 * progress);
         const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
         const travel = W + 850 * getCharacterSize(character) * displayScale * actor.scale;
-        offsetX = (event.sceneEffect.direction === 'left' ? -1 : 1) * travel * eased;
+        const direction = event.sceneEffect.direction === 'left' ? -1 : 1;
+        offsetX = event.sceneEffect.type === 'hide'
+          ? direction * travel * eased
+          : direction * travel * (1 - eased);
       }
       drawCharacterLayer(actorEvent, elapsed, 1, offsetX, actor);
     });
