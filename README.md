@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v4.1.0
+# FGP SIU2D Animations Engine — v4.2.0
 
 A engine compõe animações 2D em Canvas a partir de bases PNG transparentes e expressões faciais independentes. O SIU Script oferece dois fluxos: cenas simultâneas com vários personagens e o modo sequencial clássico. A exportação final permanece em MP4 H.264.
 
@@ -16,7 +16,17 @@ A engine compõe animações 2D em Canvas a partir de bases PNG transparentes e 
 
 Use o GitHub Pages ou um servidor HTTP local. Como a engine carrega `assets/manifest.json` com fetch, abrir diretamente por `file://` pode ser bloqueado pelo navegador.
 
-## SIU Script 4.0
+## SIU Script 4.2
+
+### Camadas visuais
+
+```javascript
+MERCURIO.LAY: 1;
+VENUS.LAY: 2;
+TERRA.LAY: 3;
+```
+
+Camadas maiores são desenhadas à frente das menores. O comando aceita inteiros de 1 a 999 e pode ser declarado antes ou depois de `CENA.MOSTRAR`.
 
 ### Cena com vários personagens
 
@@ -43,6 +53,7 @@ TERRA.ZOOM: "+", 2, 1.5, [300, 900];
 - `CENA.OCULTAR` anima a saída pela esquerda (`Esc`) ou direita (`Dir`), com 0,7 s.
 - `POS` define um dos nove presets ou coordenadas em pixels no canvas 1080×1920.
 - `WHT` define o tamanho relativo: 1.0 normal, 0.5 metade e 2.0 dobro.
+- `LAY` define a ordem visual: valores maiores ficam à frente; sem declaração, a camada padrão é 0.
 - `ZOOM` recebe direção (+ aproxima, - afasta), duração, velocidade e ponto focal opcional. Velocidade 1.0 equivale a 10% de variação de escala por segundo.
 - Personagens continuam visíveis até serem ocultados. Falas e pausas de outros personagens não os removem.
 
