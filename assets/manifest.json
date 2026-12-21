@@ -1,5 +1,5 @@
 {
-  "version": "4.2.0",
+  "version": "4.3.0",
   "canvas": {
     "width": 1080,
     "height": 1920,
@@ -108,7 +108,8 @@
         "assustado": "shared:assustado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 0.384615
     },
     {
       "id": "venus",
@@ -127,7 +128,8 @@
         "assustado": "shared:assustado",
         "interessado": "shared:interessado",
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 1
     },
     {
       "id": "terra",
@@ -146,7 +148,8 @@
         "interessado": "shared:interessado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 1
     },
     {
       "id": "lua",
@@ -175,7 +178,8 @@
           "pause": "assets/expressions/characters/lua/irritada/pausa.png"
         },
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 0.25
     },
     {
       "id": "marte",
@@ -194,7 +198,8 @@
         "interessado": "shared:interessado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 0.5
     },
     {
       "id": "jupiter",
@@ -213,7 +218,8 @@
         "interessado": "shared:interessado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 2.5
     },
     {
       "id": "saturno",
@@ -231,7 +237,8 @@
         "assustado": "shared:assustado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 2.3
     },
     {
       "id": "urano",
@@ -251,7 +258,8 @@
         "interessado": "shared:interessado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 1.5
     },
     {
       "id": "netuno",
@@ -273,7 +281,8 @@
         "interessado": "shared:interessado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 1.5
     },
     {
       "id": "plutao",
@@ -295,7 +304,8 @@
         "assustado": "shared:assustado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
-      }
+      },
+      "displayScale": 0.178571
     },
     {
       "id": "ceres",
