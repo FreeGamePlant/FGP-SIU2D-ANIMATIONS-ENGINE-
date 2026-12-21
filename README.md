@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v4.2.0
+# FGP SIU2D Animations Engine — v4.3.0
 
 A engine compõe animações 2D em Canvas a partir de bases PNG transparentes e expressões faciais independentes. O SIU Script oferece dois fluxos: cenas simultâneas com vários personagens e o modo sequencial clássico. A exportação final permanece em MP4 H.264.
 
@@ -49,10 +49,10 @@ CENA.OCULTAR: "replacement", ["Esc"], "Marte";
 TERRA.ZOOM: "+", 2, 1.5, [300, 900];
 ```
 
-- `CENA.MOSTRAR` coloca um personagem na cena sem remover os que já estão visíveis.
+- `CENA.MOSTRAR: "Personagem", ["Esc"|"Dir"];` anima a entrada pela esquerda ou direita até a posição final, sem remover os personagens que já estão visíveis (0,7 s).
 - `CENA.OCULTAR` anima a saída pela esquerda (`Esc`) ou direita (`Dir`), com 0,7 s.
 - `POS` define um dos nove presets ou coordenadas em pixels no canvas 1080×1920.
-- `WHT` define o tamanho relativo: 1.0 normal, 0.5 metade e 2.0 dobro.
+- `WHT` define o tamanho relativo adicional: 1.0 mantém a escala-base do astro, 0.5 reduz pela metade e 2.0 dobra. Cada planeta também possui uma escala-base individual definida no manifesto.
 - `LAY` define a ordem visual: valores maiores ficam à frente; sem declaração, a camada padrão é 0.
 - `ZOOM` recebe direção (+ aproxima, - afasta), duração, velocidade e ponto focal opcional. Velocidade 1.0 equivale a 10% de variação de escala por segundo.
 - Personagens continuam visíveis até serem ocultados. Falas e pausas de outros personagens não os removem.
@@ -83,6 +83,7 @@ A engine desenha a composição no Canvas a 30 FPS, captura um WebM temporário 
 
 - O catálogo é carregado de `assets/manifest.json`.
 - As imagens necessárias são carregadas sob demanda.
+- O campo estelar contém 560 estrelas distribuídas por todo o quadro, inclusive no centro; os personagens são desenhados à frente delas.
 - O Position Lab permite ajustar rosto e orientação independentemente por expressão.
 - Os vídeos anteriores continuam preservados em `assets/legacy-video/`.
 - A timeline suporta múltiplos personagens simultâneos, saídas animadas e zoom de câmera.
