@@ -31,11 +31,11 @@ Camadas maiores são desenhadas à frente das menores. O comando aceita inteiros
 ### Cena com vários personagens
 
 ```javascript
-CENA.MOSTRAR: "Terra";
+CENA.MOSTRAR: "Terra", ["Esc"];
 TERRA.POS: 7;
 TERRA.WHT: 1.0;
 
-CENA.MOSTRAR: "Marte";
+CENA.MOSTRAR: "Marte", ["Dir"];
 MARTE.POS: 3;
 MARTE.WHT: 0.75;
 
