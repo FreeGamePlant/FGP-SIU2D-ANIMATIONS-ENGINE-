@@ -1494,6 +1494,7 @@
     drawFrame(event, safe);
     state.playhead = safe;
     $('current-time').textContent = formatTime(safe) + ' / ' + formatTime(state.totalDuration);
+    $('timeline-scrub-time').textContent = formatTime(safe) + ' / ' + formatTime(state.totalDuration);
     const scrubber = $('timeline-scrubber');
     if (scrubber && !state.seeking) scrubber.value = String(safe);
     if (state.exporting) {
