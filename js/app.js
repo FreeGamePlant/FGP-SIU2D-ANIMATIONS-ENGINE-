@@ -374,7 +374,7 @@
       }
 
       if (subject === 'CENA' && command === 'MOSTRAR') {
-        const showMatch = raw.match(/^("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\\s*,\\s*\\[\\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\\s*\\]$/);
+        const showMatch = raw.match(/^("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*,\s*\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\]$/);
         if (!showMatch) {
           errors.push('Linha ' + (index + 1) + ': use CENA.MOSTRAR: "Personagem", ["Esc"|"Dir"]; para definir o lado de entrada.');
           return;
