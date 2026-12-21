@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v3.9.0 — Narrative scenes and white-dwarf Sun */
+/* FGP SIU2D Animations Engine v4.0.0 — Simultaneous scene composition */
 (function () {
   'use strict';
 
@@ -1641,19 +1641,22 @@
     $('analyze-button').addEventListener('click', analyzeScript);
     $('load-example').addEventListener('click', function () {
       $('script-input').value = [
-        '// Expressões persistem até serem alteradas.',
-        'TERRA.EXPRESSAO: "normal";',
-        'TERRA.DIRECIONAMENTO: "nulo";',
-        'TERRA.FALA: "Olá, Sistema Solar!" @2.5;',
-        'TERRA.PAUSA: 0.8;',
-        'JUPITER.DIRECIONAMENTO: "esquerdo";',
-        'JUPITER.FALA: "KKKKKK! O que está acontecendo?" @2.5;',
-        'SATURNO.EXPRESSAO: "normal";',
-        'SATURNO.DIRECIONAMENTO: "direito";',
-        'SATURNO.FALA: "Tenho uma proposta." @2;',
-        'MERCURIO.EXPRESSAO: "oculos-escuros";',
-        'MERCURIO.DIRECIONAMENTO: "esquerdo";',
-        'MERCURIO.FALA: "Ih, lá vem..." @2;'
+        'CENA.MOSTRAR: "Terra";',
+        'TERRA.POS: 7;',
+        'TERRA.WHT: 1.0;',
+        'CENA.MOSTRAR: "Marte";',
+        'MARTE.POS: 3;',
+        'MARTE.WHT: 0.75;',
+        'CENA.MOSTRAR: "Júpiter";',
+        'JUPITER.POS: 6;',
+        'JUPITER.WHT: 0.65;',
+        'TERRA.DIRECIONAMENTO: "direito";',
+        'TERRA.FALA: "Marte, você está me ouvindo?" @2.5;',
+        'MARTE.DIRECIONAMENTO: "esquerdo";',
+        'MARTE.FALA: "Estou ouvindo." @1.5;',
+        'CENA.OCULTAR: "replacement", ["Esc"], "Marte";',
+        'TERRA.ZOOM: "+", 2, 1.5;',
+        'TERRA.PAUSA: 1.2;'
       ].join('\n');
       try { localStorage.setItem(STORAGE_SCRIPT, $('script-input').value); } catch (error) {}
       updateLineNumbers();
