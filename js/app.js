@@ -801,13 +801,12 @@
     drawBackground(ctx, W, H);
     const shouldAnimate = state.playing || state.exporting;
     const starMotion = getStarTransitionMotion(event, elapsed, shouldAnimate);
-    // As estrelas ficam provisoriamente em primeiro plano porque as bases atuais
-    // são JPG opacos; assim permanecem visíveis nos cantos sobre os personagens.
     if (!event) {
       drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
       return;
     }
 
+    if (event.starsEnabled) drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
     const eventElapsed = Math.max(0, elapsed - event.startTime);
     if (event.type === 'narrative') {
       const previousEvent = event.previousEventId === null ? null : state.events[event.previousEventId];
@@ -817,7 +816,6 @@
         const outgoingEvent = Object.assign({}, previousEvent, { type: 'pausa', text: '', facing: 'center' });
         drawCharacterLayer(outgoingEvent, elapsed, 1 - progress, 0);
       }
-      if (event.starsEnabled) drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
       return;
     }
     const previousEvent = event.previousEventId === null
@@ -864,9 +862,6 @@
       drawEventScene(event, elapsed, 1, 0);
     }
 
-    // Camada de estrelas desenhada por último: sobreposição intencional e temporária
-    // até as bases dos personagens serem substituídas por imagens com transparência.
-    if (event.starsEnabled) drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
   }
 
   function renderLab() {

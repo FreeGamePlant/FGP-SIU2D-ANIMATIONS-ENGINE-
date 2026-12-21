@@ -37,7 +37,7 @@
       "token": "SOL",
       "name": "Sol",
       "color": "#f1b94d",
-      "base": "assets/characters/sol/base.jpg",
+      "base": "assets/characters/sol/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -80,7 +80,7 @@
       "token": "MERCURIO",
       "name": "Mercúrio",
       "color": "#b5a99d",
-      "base": "assets/characters/mercurio/base.jpg",
+      "base": "assets/characters/mercurio/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -102,7 +102,7 @@
       "token": "VENUS",
       "name": "Vênus",
       "color": "#d58c55",
-      "base": "assets/characters/venus/base.jpg",
+      "base": "assets/characters/venus/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -120,7 +120,7 @@
       "token": "TERRA",
       "name": "Terra",
       "color": "#39a96b",
-      "base": "assets/characters/terra/base.jpg",
+      "base": "assets/characters/terra/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -138,7 +138,7 @@
       "token": "LUA",
       "name": "Lua",
       "color": "#d4d8e3",
-      "base": "assets/characters/lua/base.jpg",
+      "base": "assets/characters/lua/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -166,7 +166,7 @@
       "token": "MARTE",
       "name": "Marte",
       "color": "#c95d4a",
-      "base": "assets/characters/marte/base.jpg",
+      "base": "assets/characters/marte/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -184,7 +184,7 @@
       "token": "JUPITER",
       "name": "Júpiter",
       "color": "#d79a58",
-      "base": "assets/characters/jupiter/base.jpg",
+      "base": "assets/characters/jupiter/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -202,7 +202,7 @@
       "token": "SATURNO",
       "name": "Saturno",
       "color": "#c9a56b",
-      "base": "assets/characters/saturno/base.jpg",
+      "base": "assets/characters/saturno/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.44,
@@ -219,7 +219,7 @@
       "token": "URANO",
       "name": "Urano",
       "color": "#70c8d7",
-      "base": "assets/characters/urano/base.jpg",
+      "base": "assets/characters/urano/base.png",
       "faceRotation": -90,
       "calibration": {
         "x": 0.5,
@@ -238,7 +238,7 @@
       "token": "NETUNO",
       "name": "Netuno",
       "color": "#4c83d7",
-      "base": "assets/characters/netuno/base.jpg",
+      "base": "assets/characters/netuno/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -259,7 +259,7 @@
       "token": "PLUTAO",
       "name": "Plutão",
       "color": "#9a7cbd",
-      "base": "assets/characters/plutao/base.jpg",
+      "base": "assets/characters/plutao/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -280,7 +280,7 @@
       "token": "CERES",
       "name": "Ceres",
       "color": "#a9a9a9",
-      "base": "assets/characters/ceres/base.jpg",
+      "base": "assets/characters/ceres/base.png",
       "calibration": {
         "x": 0.555,
         "y": 0.5,
@@ -298,7 +298,7 @@
       "token": "FOBOS",
       "name": "Fobos",
       "color": "#b5a4a0",
-      "base": "assets/characters/fobos/base.jpg",
+      "base": "assets/characters/fobos/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
@@ -316,7 +316,7 @@
       "token": "DEIMOS",
       "name": "Deimos",
       "color": "#b5a4a0",
-      "base": "assets/characters/deimos/base.jpg",
+      "base": "assets/characters/deimos/base.png",
       "calibration": {
         "x": 0.5,
         "y": 0.45,
