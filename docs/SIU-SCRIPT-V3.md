@@ -1,4 +1,4 @@
-# SIU Script — versão 4.1.0
+# SIU Script — versão 4.2.0
 
 ## Modos de roteiro
 
@@ -29,6 +29,24 @@ CENA.OCULTAR: "replacement", ["Dir"], "Júpiter";
 - Os demais personagens permanecem na cena.
 
 O nome do personagem é obrigatório e precisa estar visível.
+
+## Camadas visuais — LAY
+
+```javascript
+MERCURIO.LAY: 1;
+VENUS.LAY: 2;
+TERRA.LAY: 3;
+MARTE.LAY: 4;
+JUPITER.LAY: 5;
+SATURNO.LAY: 6;
+URANO.LAY: 7;
+NETUNO.LAY: 8;
+PLUTAO.LAY: 9;
+```
+
+`LAY` define a profundidade visual do personagem em cenas simultâneas. O valor precisa ser um número inteiro entre 1 e 999; valores maiores são desenhados à frente dos menores. Personagens com a mesma camada preservam a ordem em que foram adicionados à cena. Sem `LAY`, o personagem usa a camada padrão 0, atrás das camadas numeradas.
+
+A camada pode ser declarada antes ou depois de `CENA.MOSTRAR`. Alterar a camada não acrescenta duração à timeline.
 
 ## Posição — POS
 
@@ -150,6 +168,7 @@ As instruções `TRANSITION` pertencem ao modo sequencial e não são usadas no 
 - O modo de cenas começa com `CENA.MOSTRAR` antes do primeiro evento com duração.
 - Um personagem precisa estar visível para falar, pausar ou receber zoom.
 - `POS` e `WHT` podem ser definidos depois de ativar o modo de cenas, inclusive antes de mostrar o personagem.
+- `LAY` pode ser definido antes ou depois de mostrar o personagem; camadas maiores são desenhadas à frente.
 - Mostrar e alterar posição/tamanho não acrescentam duração à timeline.
 - Ocultar e aplicar zoom acrescentam eventos temporizados à timeline.
 - Personagens visíveis permanecem na cena durante as falas e pausas dos demais.
