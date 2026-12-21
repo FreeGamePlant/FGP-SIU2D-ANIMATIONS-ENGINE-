@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v4.3.0
+# FGP SIU2D Animations Engine — v4.4.0
 
 A engine compõe animações 2D em Canvas a partir de bases PNG transparentes e expressões faciais independentes. O SIU Script oferece dois fluxos: cenas simultâneas com vários personagens e o modo sequencial clássico. A exportação final permanece em MP4 H.264.
 
@@ -87,3 +87,7 @@ A engine desenha a composição no Canvas a 30 FPS, captura um WebM temporário 
 - O Position Lab permite ajustar rosto e orientação independentemente por expressão.
 - Os vídeos anteriores continuam preservados em `assets/legacy-video/`.
 - A timeline suporta múltiplos personagens simultâneos, saídas animadas e zoom de câmera.
+
+## Timeline de vídeo
+
+A timeline permite selecionar qualquer instante com um controle deslizante contínuo. A prévia, o evento ativo e os indicadores de tempo acompanham a posição selecionada; a reprodução pode continuar a partir desse ponto. Os eventos individuais também permanecem selecionáveis.
