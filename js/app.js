@@ -1760,10 +1760,11 @@
       this.value = String(time);
     });
     $('timeline-scrubber').addEventListener('change', function () {
-      state.seeking = false;
       const time = Math.max(0, Math.min(state.totalDuration, Number(this.value) || 0));
       state.playhead = time;
+      state.seeking = true;
       renderPlaybackAt(time);
+      state.seeking = false;
     });
     $('export-button').addEventListener('click', exportAnimation);
     $('script-input').addEventListener('scroll', function () { $('line-numbers').scrollTop = this.scrollTop; });
@@ -1788,7 +1789,9 @@
       stopPlayback(true);
       state.playhead = target.startTime;
       $('timeline-scrubber').value = String(state.playhead);
+      state.seeking = true;
       renderPlaybackAt(state.playhead);
+      state.seeking = false;
     });
     document.querySelectorAll('.tab-button').forEach(function (button) {
       button.addEventListener('click', function () {
