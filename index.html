@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
   <meta name="description" content="FGP SIU2D Animations Engine — composição de personagens por imagens, expressões e animação em Canvas.">
-  <title>FGP SIU2D Animations Engine · v4.1.0</title>
-  <link rel="stylesheet" href="index.css?v=20261221-sleep-expression-v41">
-  <script src="js/app.js?v=20261220-scene-engine-v4" defer></script>
+  <title>FGP SIU2D Animations Engine · v4.2.0</title>
+  <link rel="stylesheet" href="index.css?v=20261221-visual-layers-v42">
+  <script src="js/app.js?v=20261221-visual-layers-v42" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -16,7 +16,7 @@
         <span class="brand-mark">FGP</span>
         <span class="brand-copy"><strong>SIU2D ANIMATIONS ENGINE</strong><small>FREE GAME PLANT · IMAGE WORKSHOP</small></span>
       </a>
-      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v4.1.0</span></div>
+      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v4.2.0</span></div>
     </header>
 
     <main>
@@ -42,7 +42,7 @@
             <div class="editor-toolbar"><span class="language-pill">● SIU SCRIPT</span><span class="editor-hint">Uma instrução por linha</span></div>
             <label class="sr-only" for="script-input">Código SIU Script</label>
             <div class="code-editor"><div class="line-numbers" id="line-numbers" aria-hidden="true"><span>1</span></div><textarea id="script-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
-            <div class="editor-footer"><p>Comandos: <code>CENA.MOSTRAR</code>, <code>CENA.OCULTAR</code>, <code>POS</code>, <code>WHT</code>, <code>ZOOM</code>, <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code> e <code>DIRECIONAMENTO</code>. Toda FALA exige direcionamento. O modo sequencial clássico continua aceitando <code>TRANSITION</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
+            <div class="editor-footer"><p>Comandos: <code>CENA.MOSTRAR</code>, <code>CENA.OCULTAR</code>, <code>LAY</code>, <code>POS</code>, <code>WHT</code>, <code>ZOOM</code>, <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code> e <code>DIRECIONAMENTO</code>. Toda FALA exige direcionamento. O modo sequencial clássico continua aceitando <code>TRANSITION</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
             <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Carregando biblioteca de imagens...</span></div>
           </section>
 
@@ -101,7 +101,7 @@
       </section>
     </main>
 
-    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v4.1.0</span></footer>
+    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v4.2.0</span></footer>
   </div>
 </body>
 </html>
