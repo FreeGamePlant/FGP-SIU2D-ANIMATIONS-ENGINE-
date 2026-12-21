@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
   <meta name="description" content="FGP SIU2D Animations Engine — composição de personagens por imagens, expressões e animação em Canvas.">
-  <title>FGP SIU2D Animations Engine · v4.3.0</title>
-  <link rel="stylesheet" href="index.css?v=20261221-visual-layers-v42">
-  <script src="js/app.js?v=20261221-visual-layers-v42" defer></script>
+  <title>FGP SIU2D Animations Engine · v4.4.0</title>
+  <link rel="stylesheet" href="index.css?v=20261221-video-scrubber-v44">
+  <script src="js/app.js?v=20261221-video-scrubber-v44" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -69,7 +69,7 @@
           </section>
         </div>
 
-        <section class="panel timeline-panel"><div class="panel-heading"><div><p class="eyebrow">SEQUENCE CONTROL</p><h2>Timeline</h2></div><span class="timeline-total" id="timeline-total">0 eventos</span></div><div class="timeline-empty" id="timeline-empty"><span>▤</span><p>A timeline aparecerá depois da análise do roteiro.</p></div><div class="timeline-list" id="timeline-list"></div></section>
+        <section class="panel timeline-panel"><div class="panel-heading"><div><p class="eyebrow">SEQUENCE CONTROL</p><h2>Timeline</h2></div><span class="timeline-total" id="timeline-total">0 eventos</span></div><div class="timeline-scrub"><div class="timeline-scrub-labels"><span>POSIÇÃO DO VÍDEO</span><strong id="timeline-scrub-time">00:00.0 / 00:00.0</strong></div><input id="timeline-scrubber" type="range" min="0" max="0" step="0.01" value="0" disabled aria-label="Selecionar instante da animação"><div class="timeline-scrub-ends"><span>INÍCIO</span><span>FIM</span></div></div><div class="timeline-empty" id="timeline-empty"><span>▤</span><p>A timeline aparecerá depois da análise do roteiro.</p></div><div class="timeline-list" id="timeline-list"></div></section>
       </section>
 
       <section class="tab-panel" id="tab-lab">
@@ -101,7 +101,7 @@
       </section>
     </main>
 
-    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v4.3.0</span></footer>
+    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v4.4.0</span></footer>
   </div>
 </body>
 </html>
