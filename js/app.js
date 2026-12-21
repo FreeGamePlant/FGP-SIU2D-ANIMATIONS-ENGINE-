@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v4.3.0 — Animated scene entrances */
+/* FGP SIU2D Animations Engine v4.4.0 — Video timeline scrubbing */
 (function () {
   'use strict';
 
@@ -48,7 +48,7 @@
 
   const state = {
     manifest: null, characters: [], byToken: Object.create(null),
-    events: [], totalDuration: 0, playing: false, exporting: false,
+    events: [], totalDuration: 0, playhead: 0, playing: false, exporting: false,
     startTime: 0, rafId: 0, activeEventId: null, currentEvent: null,
     imageCache: Object.create(null), imagePromises: Object.create(null), missingAssets: [],
     positions: Object.create(null), labCharacter: 'terra', labExpression: 'normal',
@@ -1434,6 +1434,13 @@
 
       state.events = result.events;
       state.totalDuration = result.totalDuration;
+      state.playhead = 0;
+      const scrubber = $('timeline-scrubber');
+      scrubber.min = '0';
+      scrubber.max = String(state.totalDuration);
+      scrubber.step = '0.01';
+      scrubber.value = '0';
+      scrubber.disabled = false;
       renderTimeline();
       updateStats();
       $('stage-placeholder').classList.add('hidden');
@@ -1485,7 +1492,10 @@
     const event = findEventAt(safe);
     if (event && event.id !== state.activeEventId) setActiveEvent(event);
     drawFrame(event, safe);
+    state.playhead = safe;
     $('current-time').textContent = formatTime(safe) + ' / ' + formatTime(state.totalDuration);
+    const scrubber = $('timeline-scrubber');
+    if (scrubber && !state.seeking) scrubber.value = String(safe);
     if (state.exporting) {
       const pct = Math.floor(Math.min(100, safe / Math.max(.01, state.totalDuration) * 100));
       $('export-progress-bar').style.width = pct + '%';
@@ -1527,7 +1537,10 @@
 
   function playFromStart() {
     if (!state.events.length || state.playing) return;
-    state.playing = true; state.startTime = performance.now(); state.activeEventId = null;
+    if (state.playhead >= state.totalDuration) state.playhead = 0;
+    state.playing = true;
+    state.startTime = performance.now() - state.playhead * 1000;
+    state.activeEventId = null;
     $('stage-placeholder').classList.add('hidden');
     $('play-button').disabled = true; $('stop-button').disabled = false;
     state.rafId = requestAnimationFrame(playbackLoop);
@@ -1731,6 +1744,25 @@
     });
     $('play-button').addEventListener('click', playFromStart);
     $('stop-button').addEventListener('click', function () { stopPlayback(true); });
+    $('timeline-scrubber').addEventListener('pointerdown', function () {
+      state.seeking = true;
+      if (state.playing) stopPlayback(false);
+    });
+    $('timeline-scrubber').addEventListener('input', function () {
+      if (!state.events.length) return;
+      state.seeking = true;
+      if (state.playing) stopPlayback(false);
+      const time = Math.max(0, Math.min(state.totalDuration, Number(this.value) || 0));
+      state.playhead = time;
+      renderPlaybackAt(time);
+      this.value = String(time);
+    });
+    $('timeline-scrubber').addEventListener('change', function () {
+      state.seeking = false;
+      const time = Math.max(0, Math.min(state.totalDuration, Number(this.value) || 0));
+      state.playhead = time;
+      renderPlaybackAt(time);
+    });
     $('export-button').addEventListener('click', exportAnimation);
     $('script-input').addEventListener('scroll', function () { $('line-numbers').scrollTop = this.scrollTop; });
     $('script-input').addEventListener('input', function () {
@@ -1751,8 +1783,10 @@
       if (!item) return;
       const target = state.events.find(function (entry) { return entry.id === Number(item.dataset.eventId); });
       if (!target) return;
-      stopPlayback(true); setActiveEvent(target); drawFrame(target, target.startTime);
-      $('current-time').textContent = formatTime(target.startTime) + ' / ' + formatTime(state.totalDuration);
+      stopPlayback(true);
+      state.playhead = target.startTime;
+      $('timeline-scrubber').value = String(state.playhead);
+      renderPlaybackAt(state.playhead);
     });
     document.querySelectorAll('.tab-button').forEach(function (button) {
       button.addEventListener('click', function () {
