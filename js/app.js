@@ -1390,6 +1390,7 @@
     $('duration-stat').textContent = formatTime(state.totalDuration);
     $('commands-stat').textContent = String(state.events.length);
     $('current-time').textContent = '00:00.0 / ' + formatTime(state.totalDuration);
+    $('timeline-scrub-time').textContent = '00:00.0 / ' + formatTime(state.totalDuration);
   }
 
   async function analyzeScript() {
