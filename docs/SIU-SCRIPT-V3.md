@@ -1,20 +1,24 @@
-# SIU Script — versão 4.2.0
+# SIU Script — versão 4.3.0
 
 ## Modos de roteiro
 
-O SIU Script mantém o modo sequencial clássico e adiciona o modo de cenas simultâneas. O modo de cenas é ativado pela primeira instrução `CENA.MOSTRAR`, que deve aparecer antes do primeiro evento com duração. Depois disso, os personagens permanecem visíveis até receberem `CENA.OCULTAR`; falas e pausas não removem os outros personagens.
+O SIU Script mantém o modo sequencial clássico e adiciona o modo de cenas simultâneas. O modo de cenas é ativado pela primeira instrução `CENA.MOSTRAR`, que deve aparecer antes do primeiro evento com duração. Depois disso, os personagens permanecem visíveis até receberem `CENA.OCULTAR`; falas e pausas não removem os outros personagens. O campo estelar tem 560 estrelas distribuídas por todo o quadro, inclusive atrás dos personagens no centro.
 
 ## Cena simultânea
 
 ### Mostrar um personagem
 
 ```javascript
-CENA.MOSTRAR: "Terra";
-CENA.MOSTRAR: "Marte";
-CENA.MOSTRAR: "Júpiter";
+CENA.MOSTRAR: "Terra", ["Esc"];
+CENA.MOSTRAR: "Marte", ["Dir"];
+CENA.MOSTRAR: "Júpiter", ["Esc"];
 ```
 
-A entrada é imediata. O personagem aparece com a expressão atual, tamanho 1.0 e posição central, a menos que você tenha configurado sua posição ou tamanho antes de mostrá-lo.
+- `"Esc"`: o personagem entra pela esquerda.
+- `"Dir"`: o personagem entra pela direita.
+- A entrada dura 0,7 segundo e termina na posição definida por `POS`.
+- A entrada é animada sem remover os personagens que já estão visíveis.
+- A posição e o tamanho podem ser ajustados depois de `CENA.MOSTRAR`; esses ajustes também atualizam o destino da entrada em andamento.
 
 ### Ocultar um personagem
 
@@ -29,6 +33,23 @@ CENA.OCULTAR: "replacement", ["Dir"], "Júpiter";
 - Os demais personagens permanecem na cena.
 
 O nome do personagem é obrigatório e precisa estar visível.
+
+## Escalas-base dos planetas
+
+As escalas individuais são aplicadas automaticamente pelo manifesto, usando a Terra como referência 1.0. O comando `WHT` continua disponível para multiplicar o tamanho de um personagem em uma cena específica.
+
+| Astro | Escala-base relativa à Terra |
+|---|---:|
+| Mercúrio | 0.384615 |
+| Vênus | 1.0 |
+| Terra | 1.0 |
+| Marte | 0.5 |
+| Lua | 0.25 |
+| Júpiter | 2.5 |
+| Saturno | 2.3 |
+| Urano | 1.5 |
+| Netuno | 1.5 |
+| Plutão | 0.178571 |
 
 ## Camadas visuais — LAY
 
