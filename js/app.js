@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v4.1.0 — Simultaneous scene composition */
+/* FGP SIU2D Animations Engine v4.2.0 — Visual layer composition */
 (function () {
   'use strict';
 
@@ -145,6 +145,7 @@
     const sceneActors = Object.create(null);
     const scenePositions = Object.create(null);
     const sceneScales = Object.create(null);
+    const sceneLayers = Object.create(null);
     let sceneMode = false;
     let cameraScale = 1;
     let cameraFocus = { x: W / 2, y: H / 2 };
@@ -167,7 +168,7 @@
     }
 
     function snapshotScene() {
-      return Object.keys(sceneActors).map(function (id) {
+      return Object.keys(sceneActors).map(function (id, order) {
         const actor = sceneActors[id];
         return {
           characterId: actor.characterId,
@@ -175,8 +176,12 @@
           facing: actor.facing,
           x: actor.x,
           y: actor.y,
-          scale: actor.scale
+          scale: actor.scale,
+          layer: actor.layer || 0,
+          order: order
         };
+      }).sort(function (a, b) {
+        return a.layer - b.layer || a.order - b.order;
       });
     }
 
@@ -367,7 +372,8 @@
           facing: 'center',
           x: position.x,
           y: position.y,
-          scale: sceneScale(character.id)
+          scale: sceneScale(character.id),
+          layer: sceneLayers[character.id] || 0
         };
         return;
       }
@@ -440,6 +446,17 @@
           return;
         }
         directions[character.id] = aliases[direction];
+        return;
+      }
+
+      if (command === 'LAY') {
+        const layer = numericValue(raw);
+        if (layer === null || !Number.isInteger(layer) || layer < 1 || layer > 999) {
+          errors.push('Linha ' + (index + 1) + ': LAY aceita números inteiros entre 1 e 999.');
+          return;
+        }
+        sceneLayers[character.id] = layer;
+        if (sceneActors[character.id]) sceneActors[character.id].layer = layer;
         return;
       }
 
@@ -585,7 +602,7 @@
         return;
       }
 
-      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO, POS, WHT, ZOOM, CENA.MOSTRAR, CENA.OCULTAR, TRANSITION, NARRATIVE.NARRATIVE ou BKG.STARS.');
+      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO, LAY, POS, WHT, ZOOM, CENA.MOSTRAR, CENA.OCULTAR, TRANSITION, NARRATIVE.NARRATIVE ou BKG.STARS.');
     });
 
     if (pendingTransition) {
