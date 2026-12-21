@@ -142,10 +142,70 @@
     const errors = [];
     const expressions = Object.create(null);
     const directions = Object.create(null);
+    const sceneActors = Object.create(null);
+    const scenePositions = Object.create(null);
+    const sceneScales = Object.create(null);
+    let sceneMode = false;
+    let cameraScale = 1;
+    let cameraFocus = { x: W / 2, y: H / 2 };
     let starsEnabled = true;
     let pendingTransition = null;
     let pendingTransitionLine = null;
     state.characters.forEach(function (c) { expressions[c.id] = 'normal'; directions[c.id] = null; });
+
+    function numericValue(raw) {
+      const value = Number(String(raw).trim().replace(',', '.'));
+      return Number.isFinite(value) ? value : null;
+    }
+
+    function scenePosition(characterId) {
+      return scenePositions[characterId] || { x: 0.5, y: 0.5 };
+    }
+
+    function sceneScale(characterId) {
+      return sceneScales[characterId] || 1;
+    }
+
+    function snapshotScene() {
+      return Object.keys(sceneActors).map(function (id) {
+        const actor = sceneActors[id];
+        return {
+          characterId: actor.characterId,
+          expression: actor.expression,
+          facing: actor.facing,
+          x: actor.x,
+          y: actor.y,
+          scale: actor.scale
+        };
+      });
+    }
+
+    function pushSceneEvent(type, duration, character, text, facing, lineNumber, sceneEffect) {
+      const event = {
+        id: events.length,
+        characterId: character ? character.id : null,
+        characterName: character ? character.name : 'Cena',
+        type: type,
+        expression: character ? expressions[character.id] || 'normal' : 'normal',
+        duration: duration,
+        text: text || '',
+        facing: facing || 'center',
+        lineNumber: lineNumber,
+        transition: null,
+        transitionDirection: null,
+        starsEnabled: starsEnabled,
+        previousEventId: null,
+        sceneMode: true,
+        sceneActors: snapshotScene(),
+        cameraScale: cameraScale,
+        cameraFocus: { x: cameraFocus.x, y: cameraFocus.y },
+        sceneEffect: sceneEffect || null,
+        startTime: 0,
+        endTime: 0
+      };
+      events.push(event);
+      return event;
+    }
 
     function addEvent(character, type, expression, duration, text, facing, lineNumber) {
       let previousEvent = events[events.length - 1] || null;
@@ -220,6 +280,10 @@
 
       const transitionMatch = line.match(/^TRANSITION\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')(?:\s*,\s*\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*(?:,\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*)?\])?\s*$/i);
       if (/^TRANSITION\s*:/i.test(line)) {
+        if (sceneMode) {
+          errors.push('Linha ' + (index + 1) + ': TRANSITION pertence ao modo sequencial. Em cenas simultâneas, use CENA.MOSTRAR e CENA.OCULTAR.');
+          return;
+        }
         if (pendingTransition) {
           errors.push('Linha ' + (index + 1) + ': TRANSITION duplicado. Uma troca precisa de apenas uma declaração.');
           return;
@@ -267,10 +331,11 @@
 
       const match = line.match(/^([A-ZÀ-Ü_]+)\s*\.\s*([A-ZÀ-Ü_]+)\s*:\s*(.*?)\s*$/i);
       if (!match) { errors.push('Linha ' + (index + 1) + ': comando não reconhecido.'); return; }
+      const subject = normalizeToken(match[1]);
       const command = normalizeToken(match[2]);
       const raw = match[3].trim();
 
-      if (normalizeToken(match[1]) === 'BKG' && command === 'STARS') {
+      if (subject === 'BKG' && command === 'STARS') {
         const value = raw.replace(/;$/, '').trim().toUpperCase();
         if (value !== 'TRUE' && value !== 'FALSE') {
           errors.push('Linha ' + (index + 1) + ': BKG.STARS aceita apenas true ou false.');
@@ -280,14 +345,75 @@
         return;
       }
 
-      if (normalizeToken(match[1]) === 'NARRATIVE' && command === 'NARRATIVE') {
+      if (subject === 'CENA' && command === 'MOSTRAR') {
+        const character = getCharacter(readString(raw));
+        if (!character) {
+          errors.push('Linha ' + (index + 1) + ': CENA.MOSTRAR precisa receber o nome de um personagem cadastrado entre aspas.');
+          return;
+        }
+        if (!sceneMode && events.length) {
+          errors.push('Linha ' + (index + 1) + ': CENA.MOSTRAR precisa aparecer antes do primeiro evento para ativar o modo de cenas.');
+          return;
+        }
+        sceneMode = true;
+        if (sceneActors[character.id]) {
+          errors.push('Linha ' + (index + 1) + ': ' + character.name + ' já está visível na cena.');
+          return;
+        }
+        const position = scenePosition(character.id);
+        sceneActors[character.id] = {
+          characterId: character.id,
+          expression: expressions[character.id] || 'normal',
+          facing: 'center',
+          x: position.x,
+          y: position.y,
+          scale: sceneScale(character.id)
+        };
+        return;
+      }
+
+      if (subject === 'CENA' && command === 'OCULTAR') {
+        const hideMatch = raw.match(/^("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*,\s*\[\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*\]\s*,\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')$/);
+        if (!sceneMode) {
+          errors.push('Linha ' + (index + 1) + ': CENA.OCULTAR só pode ser usado após ativar o modo de cenas com CENA.MOSTRAR.');
+          return;
+        }
+        if (!hideMatch || normalizeToken(readString(hideMatch[1])) !== 'REPLACEMENT') {
+          errors.push('Linha ' + (index + 1) + ': use CENA.OCULTAR: "replacement", ["Esc"|"Dir"], "Personagem";');
+          return;
+        }
+        const exitSide = normalizeToken(readString(hideMatch[2]));
+        const exitDirections = { ESC: 'left', DIR: 'right' };
+        const character = getCharacter(readString(hideMatch[3]));
+        if (!exitDirections[exitSide] || !character) {
+          errors.push('Linha ' + (index + 1) + ': CENA.OCULTAR precisa de "Esc" ou "Dir" e de um personagem cadastrado.');
+          return;
+        }
+        if (!sceneActors[character.id]) {
+          errors.push('Linha ' + (index + 1) + ': ' + character.name + ' não está visível e não pode ser ocultado.');
+          return;
+        }
+        pushSceneEvent('scene_hide', REPLACEMENT_TRANSITION_DURATION, character, '', 'center', index + 1, {
+          type: 'hide',
+          characterId: character.id,
+          direction: exitDirections[exitSide]
+        });
+        delete sceneActors[character.id];
+        return;
+      }
+
+      if (subject === 'NARRATIVE' && command === 'NARRATIVE') {
         const durationValue = raw.replace(/^\[\s*/, '').replace(/\s*\]$/, '');
         const duration = parseDuration(durationValue);
         if (!duration) {
           errors.push('Linha ' + (index + 1) + ': NARRATIVE.NARRATIVE precisa de uma duração positiva, por exemplo NARRATIVE.NARRATIVE: 3.5;');
           return;
         }
-        addEvent({ id: '__narrative__', token: 'NARRATIVE', name: 'Narrative' }, 'narrative', 'normal', duration, '', 'center', index + 1);
+        if (sceneMode) {
+          pushSceneEvent('narrative', duration, null, '', 'center', index + 1, null);
+        } else {
+          addEvent({ id: '__narrative__', token: 'NARRATIVE', name: 'Narrative' }, 'narrative', 'normal', duration, '', 'center', index + 1);
+        }
         return;
       }
 
@@ -302,6 +428,7 @@
           return;
         }
         expressions[character.id] = expression;
+        if (sceneActors[character.id]) sceneActors[character.id].expression = expression;
         return;
       }
 
@@ -313,6 +440,101 @@
           return;
         }
         directions[character.id] = aliases[direction];
+        return;
+      }
+
+      if (command === 'POS') {
+        if (!sceneMode) {
+          errors.push('Linha ' + (index + 1) + ': POS pertence ao modo de cenas. Ative-o com CENA.MOSTRAR primeiro.');
+          return;
+        }
+        const manual = raw.match(/^(?:10\s*,\s*)?\[\s*(\d+(?:[.,]\d+)?)\s*,\s*(\d+(?:[.,]\d+)?)\s*\]$/);
+        let position = null;
+        if (manual) {
+          const x = numericValue(manual[1]);
+          const y = numericValue(manual[2]);
+          if (x !== null && y !== null && x >= 0 && x <= W && y >= 0 && y <= H) {
+            position = { x: x / W, y: y / H };
+          }
+        } else {
+          const preset = numericValue(raw);
+          const presets = {
+            1: [0.5, 0.5],
+            2: [0.25, 0.5],
+            3: [0.75, 0.5],
+            4: [0.5, 0.25],
+            5: [0.5, 0.75],
+            6: [0.75, 0.25],
+            7: [0.25, 0.25],
+            8: [0.75, 0.75],
+            9: [0.25, 0.75]
+          };
+          if (preset !== null && presets[preset]) position = { x: presets[preset][0], y: presets[preset][1] };
+        }
+        if (!position) {
+          errors.push('Linha ' + (index + 1) + ': POS aceita os presets de 1 a 9, [x, y] ou 10, [x, y], usando pixels no canvas 1080×1920.');
+          return;
+        }
+        scenePositions[character.id] = position;
+        if (sceneActors[character.id]) {
+          sceneActors[character.id].x = position.x;
+          sceneActors[character.id].y = position.y;
+        }
+        return;
+      }
+
+      if (command === 'WHT') {
+        if (!sceneMode) {
+          errors.push('Linha ' + (index + 1) + ': WHT pertence ao modo de cenas. Ative-o com CENA.MOSTRAR primeiro.');
+          return;
+        }
+        const scale = numericValue(raw);
+        if (scale === null || scale < 0.1 || scale > 4) {
+          errors.push('Linha ' + (index + 1) + ': WHT aceita valores entre 0.1 e 4.0. Use 1.0 como tamanho normal.');
+          return;
+        }
+        sceneScales[character.id] = scale;
+        if (sceneActors[character.id]) sceneActors[character.id].scale = scale;
+        return;
+      }
+
+      if (command === 'ZOOM') {
+        if (!sceneMode || !sceneActors[character.id]) {
+          errors.push('Linha ' + (index + 1) + ': ZOOM exige o modo de cenas e um personagem atualmente visível.');
+          return;
+        }
+        const zoomMatch = raw.match(/^("(?:\\.|[^"])*"|'(?:\\.|[^'])*')\s*,\s*(\d+(?:[.,]\d+)?)\s*,\s*(\d+(?:[.,]\d+)?)(?:\s*,\s*\[\s*(\d+(?:[.,]\d+)?)\s*,\s*(\d+(?:[.,]\d+)?)\s*\])?$/);
+        if (!zoomMatch) {
+          errors.push('Linha ' + (index + 1) + ': use PERSONAGEM.ZOOM: "+", tempo, velocidade, [x, y] opcional;');
+          return;
+        }
+        const zoomDirection = readString(zoomMatch[1]);
+        const duration = parseDuration(zoomMatch[2]);
+        const speed = numericValue(zoomMatch[3]);
+        if ((zoomDirection !== '+' && zoomDirection !== '-') || !duration || speed === null || speed <= 0 || speed > 20) {
+          errors.push('Linha ' + (index + 1) + ': ZOOM aceita "+" ou "-", tempo positivo e velocidade entre 0 e 20.');
+          return;
+        }
+        const actor = sceneActors[character.id];
+        const focus = zoomMatch[4] !== undefined
+          ? { x: numericValue(zoomMatch[4]), y: numericValue(zoomMatch[5]) }
+          : { x: actor.x * W, y: actor.y * H };
+        if (!Number.isFinite(focus.x) || !Number.isFinite(focus.y) || focus.x < 0 || focus.x > W || focus.y < 0 || focus.y > H) {
+          errors.push('Linha ' + (index + 1) + ': o alvo opcional do ZOOM precisa estar dentro do canvas 1080×1920.');
+          return;
+        }
+        const factor = 1 + (0.1 * speed * duration);
+        const fromScale = cameraScale;
+        const toScale = Math.max(0.25, Math.min(4, zoomDirection === '+' ? cameraScale * factor : cameraScale / factor));
+        const focusSnapshot = { x: focus.x, y: focus.y };
+        cameraFocus = focusSnapshot;
+        pushSceneEvent('scene_zoom', duration, character, '', 'center', index + 1, {
+          type: 'zoom',
+          fromScale: fromScale,
+          toScale: toScale,
+          focus: focusSnapshot
+        });
+        cameraScale = toScale;
         return;
       }
 
@@ -332,7 +554,17 @@
         }
         const duration = speech[2] ? parseDuration(speech[2]) : estimateSpeechDuration(text);
         if (!duration) { errors.push('Linha ' + (index + 1) + ': duração inválida.'); return; }
-        addEvent(character, 'fala', expressions[character.id], duration, text, directions[character.id], index + 1);
+        if (sceneMode) {
+          if (!sceneActors[character.id]) {
+            errors.push('Linha ' + (index + 1) + ': ' + character.name + ' precisa estar visível com CENA.MOSTRAR antes de falar.');
+            return;
+          }
+          sceneActors[character.id].expression = expressions[character.id];
+          sceneActors[character.id].facing = directions[character.id];
+          pushSceneEvent('fala', duration, character, text, directions[character.id], index + 1, null);
+        } else {
+          addEvent(character, 'fala', expressions[character.id], duration, text, directions[character.id], index + 1);
+        }
         Object.keys(directions).forEach(function (id) { directions[id] = null; });
         return;
       }
@@ -340,11 +572,20 @@
       if (command === 'PAUSA') {
         const duration = parseDuration(raw);
         if (!duration) { errors.push('Linha ' + (index + 1) + ': PAUSA precisa de uma duração, por exemplo 1.5.'); return; }
-        addEvent(character, 'pausa', expressions[character.id], duration, '', 'center', index + 1);
+        if (sceneMode) {
+          if (!sceneActors[character.id]) {
+            errors.push('Linha ' + (index + 1) + ': ' + character.name + ' precisa estar visível com CENA.MOSTRAR antes de receber uma PAUSA.');
+            return;
+          }
+          sceneActors[character.id].expression = expressions[character.id];
+          pushSceneEvent('pausa', duration, character, '', 'center', index + 1, null);
+        } else {
+          addEvent(character, 'pausa', expressions[character.id], duration, '', 'center', index + 1);
+        }
         return;
       }
 
-      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO, TRANSITION, NARRATIVE.NARRATIVE ou BKG.STARS.');
+      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO, POS, WHT, ZOOM, CENA.MOSTRAR, CENA.OCULTAR, TRANSITION, NARRATIVE.NARRATIVE ou BKG.STARS.');
     });
 
     if (pendingTransition) {
@@ -353,7 +594,7 @@
 
     let cursor = 0;
     events.forEach(function (event) { event.startTime = cursor; cursor += event.duration; event.endTime = cursor; });
-    return { events: events, errors: errors, totalDuration: cursor };
+    return { events: events, errors: errors, totalDuration: cursor, sceneMode: sceneMode };
   }
 
   function formatTime(seconds) {
@@ -462,14 +703,26 @@
 
   function collectEventImagePaths(events) {
     const paths = [];
-    (events || []).forEach(function (event) {
-      const character = state.characters.find(function (item) { return item.id === event.characterId; });
+    function addCharacterAssets(characterId, expression) {
+      const character = state.characters.find(function (item) { return item.id === characterId; });
       if (!character) return;
-      if (character.face === false) { if (character.base) paths.push(character.base); return; }
-      const face = resolveExpression(character, event.expression);
+      if (character.face === false) {
+        if (character.base) paths.push(character.base);
+        return;
+      }
+      const face = resolveExpression(character, expression || 'normal');
       const basePath = face && face.base ? face.base : character.base;
       if (basePath) paths.push(basePath);
       if (face) paths.push(face.talk, face.pause);
+    }
+    (events || []).forEach(function (event) {
+      if (event.sceneMode && Array.isArray(event.sceneActors)) {
+        event.sceneActors.forEach(function (actor) {
+          addCharacterAssets(actor.characterId, actor.expression);
+        });
+      } else {
+        addCharacterAssets(event.characterId, event.expression);
+      }
     });
     return Array.from(new Set(paths.filter(Boolean)));
   }
@@ -667,7 +920,7 @@
     ctx.restore();
   }
 
-  function drawCharacterLayer(event, elapsed, alpha, offsetX) {
+  function drawCharacterLayer(event, elapsed, alpha, offsetX, scenePose) {
     const character = state.characters.find(function (c) { return c.id === event.characterId; });
     if (!character) return;
 
@@ -680,8 +933,11 @@
     ctx.translate(horizontalOffset, 0);
 
     const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
-    const maxBaseSize = 850 * getCharacterSize(character) * displayScale;
-    const basePosition = getBasePosition(character);
+    const poseScale = scenePose && Number(scenePose.scale) > 0 ? Number(scenePose.scale) : 1;
+    const maxBaseSize = 850 * getCharacterSize(character) * displayScale * poseScale;
+    const basePosition = scenePose
+      ? { x: Math.max(0, Math.min(1, Number(scenePose.x))), y: Math.max(0, Math.min(1, Number(scenePose.y))) }
+      : getBasePosition(character);
     // Flutuação orbital lenta: dois movimentos sobrepostos criam deslocamento
     // orgânico em X/Y sem depender do estado de fala ou pausa.
     const phase = String(character.id || '').split('').reduce(function (sum, char) {
@@ -797,6 +1053,53 @@
     return { x: offsetX, y: offsetY };
   }
 
+  function drawSceneFrame(event, elapsed) {
+    if (event.type === 'narrative') return;
+    const eventElapsed = Math.max(0, elapsed - event.startTime);
+    let cameraScale = Number(event.cameraScale) > 0 ? Number(event.cameraScale) : 1;
+    let cameraFocus = event.cameraFocus || { x: W / 2, y: H / 2 };
+
+    if (event.sceneEffect && event.sceneEffect.type === 'zoom') {
+      const progress = Math.max(0, Math.min(1, eventElapsed / Math.max(0.001, event.duration)));
+      const eased = progress * progress * (3 - 2 * progress);
+      cameraScale = event.sceneEffect.fromScale +
+        (event.sceneEffect.toScale - event.sceneEffect.fromScale) * eased;
+      cameraFocus = event.sceneEffect.focus || cameraFocus;
+    }
+
+    ctx.save();
+    ctx.translate(cameraFocus.x, cameraFocus.y);
+    ctx.scale(cameraScale, cameraScale);
+    ctx.translate(-cameraFocus.x, -cameraFocus.y);
+
+    (event.sceneActors || []).forEach(function (actor) {
+      const character = state.characters.find(function (item) { return item.id === actor.characterId; });
+      if (!character) return;
+      const isSpeaker = event.type === 'fala' && event.characterId === actor.characterId;
+      const actorEvent = {
+        characterId: actor.characterId,
+        characterName: character.name,
+        type: isSpeaker ? 'fala' : 'pausa',
+        expression: actor.expression,
+        facing: isSpeaker ? event.facing : actor.facing,
+        text: ''
+      };
+      let offsetX = 0;
+      if (event.sceneEffect && event.sceneEffect.type === 'hide' &&
+          event.sceneEffect.characterId === actor.characterId) {
+        const progress = Math.max(0, Math.min(1, eventElapsed / Math.max(0.001, event.duration)));
+        const eased = progress * progress * (3 - 2 * progress);
+        const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
+        const travel = W + 850 * getCharacterSize(character) * displayScale * actor.scale;
+        offsetX = (event.sceneEffect.direction === 'left' ? -1 : 1) * travel * eased;
+      }
+      drawCharacterLayer(actorEvent, elapsed, 1, offsetX, actor);
+    });
+
+    ctx.restore();
+    if (event.type === 'fala' || event.type === 'pausa') drawEventOverlay(event);
+  }
+
   function drawFrame(event, elapsed) {
     drawBackground(ctx, W, H);
     const shouldAnimate = state.playing || state.exporting;
@@ -807,6 +1110,10 @@
     }
 
     if (event.starsEnabled) drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
+    if (event.sceneMode) {
+      drawSceneFrame(event, elapsed);
+      return;
+    }
     const eventElapsed = Math.max(0, elapsed - event.startTime);
     if (event.type === 'narrative') {
       const previousEvent = event.previousEventId === null ? null : state.events[event.previousEventId];
@@ -973,12 +1280,24 @@
       const marker = document.createElement('span'); marker.className = 'timeline-marker ' + event.type; marker.textContent = String(index + 1).padStart(2, '0');
       const content = document.createElement('div'); content.className = 'timeline-content';
       const top = document.createElement('div'); top.className = 'timeline-content-top';
-      const title = document.createElement('strong'); title.textContent = event.type === 'narrative' ? 'Narrative · Cena vazia' : event.characterName + ' · ' + (event.type === 'fala' ? 'Fala' : 'Pausa');
+      const title = document.createElement('strong');
+      const titleText = event.type === 'narrative' ? 'Narrative · Cena vazia'
+        : event.type === 'scene_hide' ? event.characterName + ' · Saída da cena'
+          : event.type === 'scene_zoom' ? event.characterName + ' · Zoom de câmera'
+            : event.characterName + ' · ' + (event.type === 'fala' ? 'Fala' : 'Pausa');
+      title.textContent = titleText;
       const timing = document.createElement('span'); timing.textContent = event.duration.toFixed(2).replace('.', ',') + ' s';
       top.append(title, timing);
-      const detail = document.createElement('p'); detail.textContent = event.type === 'narrative' ? 'Fundo estrelado · sem personagens' : event.type === 'fala' ? event.text : 'Silêncio · ' + formatLabel(event.expression);
+      const detail = document.createElement('p');
+      detail.textContent = event.type === 'narrative' ? 'Fundo estrelado · sem personagens'
+        : event.type === 'scene_hide' ? 'Saída pela ' + (event.sceneEffect.direction === 'left' ? 'esquerda' : 'direita') + ' · demais personagens permanecem'
+          : event.type === 'scene_zoom' ? 'Aproximação ou afastamento da câmera'
+            : event.type === 'fala' ? event.text : 'Silêncio · ' + formatLabel(event.expression);
       const directionLabel = event.facing === 'left' ? 'Esquerdo' : event.facing === 'right' ? 'Direito' : 'Nulo';
-      const meta = document.createElement('small'); meta.textContent = (event.type === 'narrative' ? 'Sem personagem' : formatLabel(event.expression) + ' · olhar: ' + directionLabel) + ' · ' + formatTime(event.startTime) + ' → ' + formatTime(event.endTime);
+      const meta = document.createElement('small');
+      meta.textContent = (event.type === 'narrative' ? 'Sem personagem'
+        : event.type === 'scene_hide' || event.type === 'scene_zoom' ? 'Composição de cena'
+          : formatLabel(event.expression) + ' · olhar: ' + directionLabel) + ' · ' + formatTime(event.startTime) + ' → ' + formatTime(event.endTime);
       content.append(top, detail, meta);
       const bar = document.createElement('div'); bar.className = 'timeline-bar';
       const fill = document.createElement('span'); fill.className = event.type;
@@ -991,7 +1310,10 @@
     state.currentEvent = event;
     state.activeEventId = event ? event.id : null;
     if (!event) { $('current-speaker').textContent = 'AGUARDANDO ROTEIRO'; return; }
-    $('current-speaker').textContent = event.type === 'narrative' ? 'NARRATIVE · CENA VAZIA' : event.characterName.toUpperCase() + ' · ' + formatLabel(event.expression).toUpperCase() + ' · ' + event.type.toUpperCase();
+    $('current-speaker').textContent = event.type === 'narrative' ? 'NARRATIVE · CENA VAZIA'
+      : event.type === 'scene_hide' ? 'CENA · PERSONAGEM SAINDO'
+        : event.type === 'scene_zoom' ? 'CENA · MOVIMENTO DE CÂMERA'
+          : event.characterName.toUpperCase() + ' · ' + formatLabel(event.expression).toUpperCase() + ' · ' + event.type.toUpperCase();
     document.querySelectorAll('.timeline-item').forEach(function (node) {
       node.classList.toggle('active', Number(node.dataset.eventId) === event.id);
     });

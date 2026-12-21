@@ -1,6 +1,91 @@
-# SIU Script — versão 3.7.0
+# SIU Script — versão 4.0.0
 
-## Comandos
+## Modos de roteiro
+
+O SIU Script mantém o modo sequencial clássico e adiciona o modo de cenas simultâneas. O modo de cenas é ativado pela primeira instrução `CENA.MOSTRAR`, que deve aparecer antes do primeiro evento com duração. Depois disso, os personagens permanecem visíveis até receberem `CENA.OCULTAR`; falas e pausas não removem os outros personagens.
+
+## Cena simultânea
+
+### Mostrar um personagem
+
+```javascript
+CENA.MOSTRAR: "Terra";
+CENA.MOSTRAR: "Marte";
+CENA.MOSTRAR: "Júpiter";
+```
+
+A entrada é imediata. O personagem aparece com a expressão atual, tamanho 1.0 e posição central, a menos que você tenha configurado sua posição ou tamanho antes de mostrá-lo.
+
+### Ocultar um personagem
+
+```javascript
+CENA.OCULTAR: "replacement", ["Esc"], "Marte";
+CENA.OCULTAR: "replacement", ["Dir"], "Júpiter";
+```
+
+- `"Esc"`: o personagem sai pela esquerda.
+- `"Dir"`: o personagem sai pela direita.
+- A saída dura 0,7 segundo.
+- Os demais personagens permanecem na cena.
+
+O nome do personagem é obrigatório e precisa estar visível.
+
+## Posição — POS
+
+```javascript
+TERRA.POS: 1;
+MARTE.POS: 3;
+JUPITER.POS: 6;
+TERRA.POS: 10, [300, 900];
+```
+
+Os presets posicionam o centro do personagem no canvas 1080×1920:
+
+| Valor | Posição |
+|---|---|
+| 1 | Centro |
+| 2 | Esquerda |
+| 3 | Direita |
+| 4 | Cima |
+| 5 | Baixo |
+| 6 | Cima à direita |
+| 7 | Cima à esquerda |
+| 8 | Baixo à direita |
+| 9 | Baixo à esquerda |
+| 10 | Coordenadas manuais X/Y |
+
+As coordenadas manuais são pixels medidos a partir do canto superior esquerdo do canvas. Também é aceita a forma direta `TERRA.POS: [300, 900];`. X precisa estar entre 0 e 1080; Y, entre 0 e 1920. A posição define o centro do personagem.
+
+## Tamanho — WHT
+
+```javascript
+TERRA.WHT: 1.0;
+MARTE.WHT: 0.75;
+JUPITER.WHT: 1.5;
+```
+
+`WHT` é um multiplicador do tamanho-base do personagem. `1.0` mantém o tamanho normal; `0.5` usa metade do tamanho; `2.0` dobra o tamanho. O intervalo aceito é de 0.1 a 4.0.
+
+## Zoom de câmera — ZOOM
+
+```javascript
+TERRA.ZOOM: "+", 2, 1.5;
+MARTE.ZOOM: "-", 3, 1.0, [300, 900];
+```
+
+A sintaxe é:
+
+`PERSONAGEM.ZOOM: "+" ou "-", tempo, velocidade, [X, Y opcional];`
+
+- `"+"`: zoom positivo, aproxima a câmera.
+- `"-"`: zoom negativo, afasta a câmera.
+- `tempo`: duração da animação em segundos.
+- `velocidade`: taxa de zoom. O valor 1.0 representa 10% de variação de escala por segundo; 2.0 representa 20% por segundo.
+- `[X, Y]`: ponto focal opcional em pixels do canvas. Sem ele, o zoom usa a posição atual do personagem que recebeu o comando.
+
+O movimento é suavizado durante o tempo informado e o nível de zoom alcançado permanece ativo nos eventos seguintes. Um zoom no sentido oposto reduz o nível acumulado. A escala global da câmera fica limitada entre 0.25× e 4×.
+
+## Expressões, fala e pausa
 
 - `PERSONAGEM.EXPRESSAO: "nome";` — define a expressão persistente.
 - `PERSONAGEM.DIRECIONAMENTO: "esquerdo";` — direciona a face para a esquerda.
@@ -8,22 +93,29 @@
 - `PERSONAGEM.DIRECIONAMENTO: "direito";` — direciona a face para a direita.
 - `PERSONAGEM.FALA: "Texto" @2.5;` — cria uma fala; duração é opcional.
 - `PERSONAGEM.PAUSA: 1.2;` — cria uma pausa com duração obrigatória.
-- `BKG.STARS: true;` — ativa ou reativa o campo estrelado.
-- `BKG.STARS: false;` — oculta as estrelas e mantém o fundo preto absoluto.
 
-O comando `BKG.STARS` altera o estado do fundo a partir do próximo evento da linha do tempo. O estado inicial é estrelado e permanece ativo até ser alterado.
+Toda fala exige um direcionamento imediatamente anterior. O direcionamento é consumido pela fala; ele não é herdado pela próxima fala. A expressão permanece ativa até ser alterada.
 
-## As três transições
+## Fundo
 
-### 1. Suave — crossfade
+- `BKG.STARS: true;` — ativa o campo estrelado.
+- `BKG.STARS: false;` — oculta as estrelas e mantém o fundo preto.
+
+O estado inicial é estrelado e permanece ativo até ser alterado.
+
+## Modo sequencial clássico e TRANSITION
+
+Roteiros que não usam `CENA.MOSTRAR` continuam usando o fluxo sequencial original.
+
+### Suave — crossfade
 
 ```javascript
 TRANSITION: "suave";
 ```
 
-Crossfade entre o personagem anterior e o próximo. Não recebe parâmetros e fica reservado para momentos especiais.
+Crossfade reservado para momentos especiais. Também pode ser usado entre expressões diferentes do mesmo personagem.
 
-### 2. Replacement — troca direta clássica
+### Replacement — troca direta clássica
 
 ```javascript
 TRANSITION: "replacement", ["Dir"];
@@ -32,124 +124,24 @@ TRANSITION: "replacement", ["Esc"];
 
 - `"Dir"`: personagem anterior sai pela direita; próximo entra pela esquerda.
 - `"Esc"`: personagem anterior sai pela esquerda; próximo entra pela direita.
-- Mostra somente os dois personagens da troca, sem astros intermediários.
-- Recupera a curva smoothstep original e duração de até 0,7 segundo.
+- Duração de até 0,7 segundo.
 
-### 3. Rolling — percurso entre astros
+### Rolling — percurso entre astros
 
 ```javascript
 TRANSITION: "rolling", ["marte", "urano"];
 ```
 
-Percorre a ordem oficial dos astros entre o personagem anterior e o próximo, inserindo os intermediários como eventos silenciosos sequenciais.
-- O primeiro identificador corresponde ao personagem anterior; o segundo, ao próximo.
-- O sentido do percurso é calculado automaticamente.
-- Cada etapa intermediária dura 0,28 segundo.
-- Mantém o comportamento automático introduzido na versão 3.3.
+Percorre a ordem oficial dos astros entre o personagem anterior e o próximo, inserindo os intermediários como eventos silenciosos. Cada etapa dura 0,28 segundo.
 
-## Ordem oficial dos astros
+As instruções `TRANSITION` pertencem ao modo sequencial e não são usadas no modo de cenas simultâneas.
 
-1. Sol
-2. Mercúrio
-3. Vênus
-4. Terra
-5. Lua
-6. Deimos
-7. Fobos
-8. Marte
-9. Ceres
-10. Júpiter
-11. Saturno
-12. Urano
-13. Netuno
-14. Plutão
+## Regras gerais
 
-A ordem é independente da ordem dos personagens no arquivo `manifest.json`.
-
-## Regras gerais de transição
-
-- Sempre que o próximo evento pertencer a um personagem diferente, declare uma transição antes dele.
-- Use `suave` para crossfade.
-- Use `replacement`, [`"Dir"`] ou [`"Esc"`] para troca direta.
-- Use `rolling`, [`"origem"`, `"destino"`] para percorrer os astros intermediários.
-- Não use transição entre fala e pausa do mesmo personagem.
-- Não use transição antes do primeiro personagem.
-- Não deixe uma transição sem um evento seguinte de outro personagem.
-
-## Regra obrigatória de direcionamento
-
-Toda instrução `FALA` precisa de uma instrução `DIRECIONAMENTO` válida antes dela. O direcionamento é consumido quando uma fala é processada; ele não é herdado por falas posteriores. Se estiver ausente ou inválido, a análise falha e a geração é bloqueada.
-
-Os valores canônicos são exatamente:
-
-| Valor | Resultado |
-|---|---|
-| `esquerdo` | A camada facial é espelhada para olhar à esquerda. |
-| `nulo` | A camada facial fica na orientação central/frontal, sem espelhamento. |
-| `direito` | A camada facial mantém a orientação padrão para a direita. |
-
-## Histórico da versão 3.3 — primeira versão de Rolling
-
-1. Definida a ordem oficial dos 14 astros.
-2. Adicionada a sintaxe de replacement com personagem de origem e destino.
-3. A engine insere automaticamente todos os personagens intermediários.
-4. O sentido de entrada e saída é calculado pela posição de cada astro na ordem.
-5. Removida a necessidade de informar manualmente `Esc` ou `Dir`.
-6. Mantida a transição `suave` para crossfade.
-
-
-## Histórico da versão 3.4 — carregamento resiliente de imagens
-
-1. Removido o carregamento obrigatório de toda a biblioteca durante a inicialização.
-2. A análise identifica os arquivos realmente utilizados pelo roteiro e carrega apenas esses recursos.
-3. O carregamento é limitado a quatro imagens simultâneas para reduzir picos de requisições, especialmente em dispositivos móveis.
-4. Cada imagem possui limite de 12 segundos; uma falha ou requisição pendurada é reportada sem bloquear a análise indefinidamente.
-5. Imagens ausentes usam o fallback visual da composição, e a análise informa os nomes dos arquivos que falharam.
-6. A análise é transacional: um roteiro novo só substitui a última prévia válida depois que a sintaxe é aprovada e os recursos são preparados.
-7. Editar o roteiro durante o carregamento cancela a atualização pendente, evitando que uma análise antiga sobrescreva a mais recente.
-8. Miniaturas da Asset Library usam carregamento tardio; o Position Lab prepara apenas os arquivos do personagem selecionado.
-
-
-## Correção 3.4.1
-
-Corrigida a expressão regular usada para interpretar sequências escapadas em strings SIU, incluindo aspas e barras invertidas. A validação de sintaxe do arquivo JavaScript foi executada após a correção.
-
-
-## Histórico da versão 3.5.0 — calibração e transições
-
-1. Recalibrado o rosto de Ceres para o centro visual do pequeno disco no arquivo-base, compensando as margens superiores da imagem: X 55,5%, Y 50%, escala 9%.
-2. Aplicada a mesma calibração às expressões normal, assustado, interessado e irritado.
-3. Adicionada migração local de Ceres executada uma única vez. Ela atualiza apenas as coordenadas de Ceres e preserva os ajustes salvos dos outros personagens.
-4. Reduzida a duração de cada etapa de replacement de 0,7 s para 0,28 s.
-5. Substituída a curva smoothstep por ease-out cúbica: o movimento começa com resposta mais direta e desacelera suavemente ao chegar ao centro.
-
-
-## Correção 3.5.1 — rostos e persistência de calibração
-
-1. Restaurada a escala facial de Ceres para 24%, mantendo o reposicionamento horizontal e vertical.
-2. A migração de Ceres agora altera somente o registro de Ceres no armazenamento local; calibrações locais de Fobos, Deimos e todos os outros personagens são preservadas.
-3. Confirmado no manifesto que Fobos e Deimos continuam com rosto ativo e usam a expressão compartilhada `jupiter-urano` como expressão normal.
-
-
-## Correção 3.5.2 — restauração dos rostos
-
-1. Restaurada a escala facial de Ceres para 24%, Fobos para 17% e Deimos para 16%.
-2. Reaplicadas as posições normais de cada rosto, preservando o restante das calibrações locais.
-3. A migração de execução única altera somente os registros normais de Ceres, Fobos e Deimos; não sobrescreve os demais personagens nem as outras expressões.
-
-
-## v3.6.0 — rostos normais e limite de transição
-
-- Aplicadas as coordenadas normais oficiais fornecidas para Ceres (X 52%, Y 53%, escala 24%), Fobos (X 52%, Y 54%, escala 17%) e Deimos (X 52%, Y 54%, escala 16%).
-- A migração local v4 atualiza somente a posição normal desses três personagens e preserva as demais calibrações.
-- A resolução de expressões usa o rosto normal como fallback quando uma expressão solicitada não está definida.
-- Se um dos quadros de boca (fala/pausa) não carregar, a engine usa o outro quadro disponível em vez de ocultar o rosto.
-- Limite rígido de dois personagens simultâneos durante replacement: somente o personagem que sai e o personagem que entra. Personagens intermediários continuam sequenciais.
-
-
-## v3.7.0 — três estilos de transição
-
-- Restaurado o Replacement clássico com direção manual Dir/Esc e troca direta entre dois personagens.
-- O percurso automático com personagens intermediários foi renomeado para Rolling.
-- Mantida a transição Suave como crossfade independente.
-- Replacement usa até 0,7 s; cada etapa de Rolling usa 0,28 s.
+- O modo de cenas começa com `CENA.MOSTRAR` antes do primeiro evento com duração.
+- Um personagem precisa estar visível para falar, pausar ou receber zoom.
+- `POS` e `WHT` podem ser definidos depois de ativar o modo de cenas, inclusive antes de mostrar o personagem.
+- Mostrar e alterar posição/tamanho não acrescentam duração à timeline.
+- Ocultar e aplicar zoom acrescentam eventos temporizados à timeline.
+- Personagens visíveis permanecem na cena durante as falas e pausas dos demais.
+- O modo sequencial antigo continua válido sem alterações quando `CENA.MOSTRAR` não é usado.
