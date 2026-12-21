@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v4.0.0 — Simultaneous scene composition */
+/* FGP SIU2D Animations Engine v4.1.0 — Simultaneous scene composition */
 (function () {
   'use strict';
 
@@ -69,7 +69,7 @@
       INTERESSADO: 'interessado', INTERESSADA: 'interessado',
       OCULOS: 'oculos-escuros', OCULOSPRETOS: 'oculos-escuros',
       OCULOSDESOL: 'oculos-escuros', OCULOSESCUROS: 'oculos-escuros',
-      CONTENTE: 'contente'
+      CONTENTE: 'contente', DORMINDO: 'dormindo'
     };
     return aliases[token] || String(value || '').trim().toLowerCase().replace(/\s+/g, '-');
   }
@@ -713,7 +713,10 @@
       const face = resolveExpression(character, expression || 'normal');
       const basePath = face && face.base ? face.base : character.base;
       if (basePath) paths.push(basePath);
-      if (face) paths.push(face.talk, face.pause);
+      if (face) {
+      if (Array.isArray(face.frames)) paths.push.apply(paths, face.frames);
+      else paths.push(face.talk, face.pause);
+    }
     }
     (events || []).forEach(function (event) {
       if (event.sceneMode && Array.isArray(event.sceneActors)) {
@@ -741,7 +744,10 @@
     const expression = state.labExpression;
     const face = character.face === false ? null : resolveExpression(character, expression);
     const paths = [face && face.base ? face.base : character.base];
-    if (face) paths.push(face.talk, face.pause);
+    if (face) {
+      if (Array.isArray(face.frames)) paths.push.apply(paths, face.frames);
+      else paths.push(face.talk, face.pause);
+    }
     await loadImagesWithLimit(paths, null, 3);
     if (state.labCharacter === character.id && state.labExpression === expression) renderLab();
   }
@@ -858,9 +864,14 @@
   function drawFace(context, character, expression, type, baseX, baseY, baseWidth, baseHeight, time, facing, labMode) {
     const face = resolveExpression(character, expression);
     if (!face) return;
+    const frames = Array.isArray(face.frames) ? face.frames.filter(Boolean) : [];
+    const frameDuration = Number(face.frameDuration) > 0 ? Number(face.frameDuration) : 0.2;
+    const frameIndex = frames.length
+      ? Math.floor(Math.max(0, Number(time) || 0) / frameDuration) % frames.length
+      : -1;
     const open = type === 'fala' && (Math.sin(time * Math.PI * 2 * 4.6) > -0.12);
-    const preferredPath = open ? face.talk : face.pause;
-    const fallbackPath = open ? face.pause : face.talk;
+    const preferredPath = frames.length ? frames[frameIndex] : (open ? face.talk : face.pause);
+    const fallbackPath = frames.length ? frames[0] : (open ? face.pause : face.talk);
     const preferredImage = state.imageCache[preferredPath];
     const fallbackImage = state.imageCache[fallbackPath];
     const image = preferredImage && preferredImage.complete && preferredImage.naturalWidth

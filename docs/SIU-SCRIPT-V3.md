@@ -1,4 +1,4 @@
-# SIU Script — versão 4.0.0
+# SIU Script — versão 4.1.0
 
 ## Modos de roteiro
 
@@ -95,6 +95,15 @@ O movimento é suavizado durante o tempo informado e o nível de zoom alcançado
 - `PERSONAGEM.PAUSA: 1.2;` — cria uma pausa com duração obrigatória.
 
 Toda fala exige um direcionamento imediatamente anterior. O direcionamento é consumido pela fala; ele não é herdado pela próxima fala. A expressão permanece ativa até ser alterada.
+
+### Expressão universal — dormindo
+
+```javascript
+URANO.EXPRESSAO: "dormindo";
+URANO.PAUSA: 3;
+```
+
+`dormindo` está disponível para todos os personagens com rosto. A expressão reproduz uma sequência universal de cinco quadros PNG em loop, com duração de 0,2 segundo por quadro. A animação continua durante falas e pausas.
 
 ## Fundo
 

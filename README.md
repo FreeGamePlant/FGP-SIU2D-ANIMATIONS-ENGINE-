@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v4.0.0
+# FGP SIU2D Animations Engine — v4.1.0
 
 A engine compõe animações 2D em Canvas a partir de bases PNG transparentes e expressões faciais independentes. O SIU Script oferece dois fluxos: cenas simultâneas com vários personagens e o modo sequencial clássico. A exportação final permanece em MP4 H.264.
 
@@ -8,7 +8,8 @@ A engine compõe animações 2D em Canvas a partir de bases PNG transparentes e 
 - `js/app.js`: parser SIU Script, timeline, composição, calibração e exportação.
 - `assets/manifest.json`: catálogo de personagens, bases e expressões.
 - `assets/characters/<id>/`: imagens-base dos personagens.
-- `assets/expressions/`: expressões PNG transparentes.
+- `assets/expressions/shared/dormindo/`: sequência universal de cinco quadros PNG da expressão dormindo.
+- `assets/expressions/`: demais expressões PNG transparentes.
 - `assets/legacy-video/`: biblioteca MP4 antiga preservada como arquivo histórico.
 
 ## Executar
@@ -57,7 +58,7 @@ O manifesto liga os rostos compartilhados:
 - Mercúrio: interessado e óculos escuros.
 - Assustado, interessado e irritado: biblioteca compartilhada.
 
-As bases de Netuno, Ceres, Fobos e Deimos estão cadastradas; expressões universais podem ser usadas quando apropriado.
+As bases de Netuno, Ceres, Fobos e Deimos estão cadastradas; expressões universais podem ser usadas quando apropriado. A expressão universal `dormindo` anima cinco quadros em loop, com 0,2 s por quadro, e pode ser aplicada a todos os personagens com rosto.
 
 ## Position Lab
 
