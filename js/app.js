@@ -856,7 +856,6 @@
 
   function drawBackground(context, width, height, elapsed) {
     const time = Math.max(0, Number(elapsed) || 0);
-    const scale = width / 1080;
     const drift = time * 0.055;
     const base = context.createLinearGradient(0, 0, width, height);
     base.addColorStop(0, '#080d25');
@@ -868,9 +867,9 @@
     context.fillRect(0, 0, width, height);
 
     const nebulae = [
-      { x: 0.18 + Math.sin(drift * 0.72) * 0.12, y: 0.22 + Math.cos(drift * 0.53) * 0.08, radius: 0.78, color: [50, 83, 178], alpha: 0.25 },
-      { x: 0.78 + Math.cos(drift * 0.61 + 1.4) * 0.13, y: 0.48 + Math.sin(drift * 0.47) * 0.12, radius: 0.9, color: [101, 55, 158], alpha: 0.2 },
-      { x: 0.42 + Math.sin(drift * 0.43 + 2.1) * 0.16, y: 0.88 + Math.cos(drift * 0.58) * 0.07, radius: 0.72, color: [39, 91, 164], alpha: 0.17 }
+      { x: 0.18 + Math.sin(drift * 0.72) * 0.12, y: 0.22 + Math.cos(drift * 0.53) * 0.08, radius: 0.78, color: [50, 83, 178], alpha: 0.22 + Math.sin(drift * 0.31) * 0.055 },
+      { x: 0.78 + Math.cos(drift * 0.61 + 1.4) * 0.13, y: 0.48 + Math.sin(drift * 0.47) * 0.12, radius: 0.9, color: [101, 55, 158], alpha: 0.18 + Math.sin(drift * 0.24 + 1.7) * 0.05 },
+      { x: 0.42 + Math.sin(drift * 0.43 + 2.1) * 0.16, y: 0.88 + Math.cos(drift * 0.58) * 0.07, radius: 0.72, color: [39, 91, 164], alpha: 0.15 + Math.sin(drift * 0.27 + 3.2) * 0.045 }
     ];
 
     nebulae.forEach(function (nebula) {
