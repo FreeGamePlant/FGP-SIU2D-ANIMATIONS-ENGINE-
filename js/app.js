@@ -1,4 +1,4 @@
-/* FGP SIU2D Animations Engine v4.4.0 — Video timeline scrubbing */
+/* FGP SIU2D Animations Engine v4.5.0 — Cinematic animated space background */
 (function () {
   'use strict';
 
@@ -151,6 +151,7 @@
     let cameraScale = 1;
     let cameraFocus = { x: W / 2, y: H / 2 };
     let starsEnabled = true;
+    let asteroidsEnabled = true;
     let pendingTransition = null;
     let pendingTransitionLine = null;
     state.characters.forEach(function (c) { expressions[c.id] = 'normal'; directions[c.id] = null; });
@@ -200,6 +201,7 @@
         transition: null,
         transitionDirection: null,
         starsEnabled: starsEnabled,
+        asteroidsEnabled: asteroidsEnabled,
         previousEventId: null,
         sceneMode: true,
         sceneActors: snapshotScene(),
@@ -259,6 +261,7 @@
           transition: transitionType || null,
           transitionDirection: transitionDirection || null,
           starsEnabled: starsEnabled,
+          asteroidsEnabled: asteroidsEnabled,
           previousEventId: previous ? previous.id : null,
           startTime: 0, endTime: 0
         });
@@ -370,6 +373,16 @@
           return;
         }
         starsEnabled = value === 'TRUE';
+        return;
+      }
+
+      if (subject === 'BKG' && command === 'ASTEROIDS') {
+        const value = raw.replace(/;$/, '').trim().toUpperCase();
+        if (value !== 'TRUE' && value !== 'FALSE') {
+          errors.push('Linha ' + (index + 1) + ': BKG.ASTEROIDS aceita apenas true ou false.');
+          return;
+        }
+        asteroidsEnabled = value === 'TRUE';
         return;
       }
 
@@ -647,7 +660,7 @@
         return;
       }
 
-      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO, LAY, POS, WHT, ZOOM, CENA.MOSTRAR, CENA.OCULTAR, TRANSITION, NARRATIVE.NARRATIVE ou BKG.STARS.');
+      errors.push('Linha ' + (index + 1) + ': comando "' + match[2] + '" não existe. Use FALA, PAUSA, EXPRESSAO, DIRECIONAMENTO, LAY, POS, WHT, ZOOM, CENA.MOSTRAR, CENA.OCULTAR, TRANSITION, NARRATIVE.NARRATIVE, BKG.STARS ou BKG.ASTEROIDS.');
     });
 
     if (pendingTransition) {
@@ -841,10 +854,45 @@
     try { localStorage.setItem(STORAGE_POSITIONS, JSON.stringify(state.positions)); } catch (error) {}
   }
 
-  function drawBackground(context, width, height) {
-    // O espaço permanece preto absoluto; os detalhes ficam em uma camada superior.
-    context.fillStyle = '#000000';
+  function drawBackground(context, width, height, elapsed) {
+    const time = Math.max(0, Number(elapsed) || 0);
+    const scale = width / 1080;
+    const drift = time * 0.055;
+    const base = context.createLinearGradient(0, 0, width, height);
+    base.addColorStop(0, '#080d25');
+    base.addColorStop(0.32, '#11112f');
+    base.addColorStop(0.68, '#0b1230');
+    base.addColorStop(1, '#05091b');
+    context.save();
+    context.fillStyle = base;
     context.fillRect(0, 0, width, height);
+
+    const nebulae = [
+      { x: 0.18 + Math.sin(drift * 0.72) * 0.12, y: 0.22 + Math.cos(drift * 0.53) * 0.08, radius: 0.78, color: [50, 83, 178], alpha: 0.25 },
+      { x: 0.78 + Math.cos(drift * 0.61 + 1.4) * 0.13, y: 0.48 + Math.sin(drift * 0.47) * 0.12, radius: 0.9, color: [101, 55, 158], alpha: 0.2 },
+      { x: 0.42 + Math.sin(drift * 0.43 + 2.1) * 0.16, y: 0.88 + Math.cos(drift * 0.58) * 0.07, radius: 0.72, color: [39, 91, 164], alpha: 0.17 }
+    ];
+
+    nebulae.forEach(function (nebula) {
+      const x = nebula.x * width;
+      const y = nebula.y * height;
+      const radius = Math.max(width, height) * nebula.radius;
+      const glow = context.createRadialGradient(x, y, 0, x, y, radius);
+      const color = nebula.color;
+      glow.addColorStop(0, 'rgba(' + color.join(',') + ',' + nebula.alpha + ')');
+      glow.addColorStop(0.38, 'rgba(' + color.join(',') + ',' + (nebula.alpha * 0.42) + ')');
+      glow.addColorStop(1, 'rgba(' + color.join(',') + ',0)');
+      context.fillStyle = glow;
+      context.fillRect(0, 0, width, height);
+    });
+
+    const verticalShade = context.createLinearGradient(0, 0, 0, height);
+    verticalShade.addColorStop(0, 'rgba(2,5,18,0.12)');
+    verticalShade.addColorStop(0.5, 'rgba(16,20,53,0.02)');
+    verticalShade.addColorStop(1, 'rgba(1,4,15,0.24)');
+    context.fillStyle = verticalShade;
+    context.fillRect(0, 0, width, height);
+    context.restore();
   }
 
   // Campo determinístico em mosaico: repete-se sem emendas em qualquer direção.
@@ -901,6 +949,120 @@
         });
       });
     });
+    context.restore();
+  }
+
+  const ASTEROID_FIELD = (function () {
+    let seed = 20261227;
+    function random() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    return Array.from({ length: 18 }, function (_, index) {
+      const angle = random() * Math.PI * 2;
+      const speedBand = index % 6 === 0 ? 34 + random() * 12
+        : index % 3 === 0 ? 5 + random() * 7
+          : 15 + random() * 13;
+      const pointCount = 8 + Math.floor(random() * 5);
+      const points = Array.from({ length: pointCount }, function () {
+        return 0.72 + random() * 0.34;
+      });
+      const craterCount = 2 + Math.floor(random() * 3);
+      const craters = Array.from({ length: craterCount }, function () {
+        const angle = random() * Math.PI * 2;
+        const distance = random() * 0.48;
+        return {
+          x: Math.cos(angle) * distance,
+          y: Math.sin(angle) * distance,
+          radius: 0.07 + random() * 0.09
+        };
+      });
+      const rotationBand = index % 5 === 0 ? 0
+        : index % 4 === 0 ? (random() < 0.5 ? -1 : 1) * (0.025 + random() * 0.055)
+          : (random() < 0.5 ? -1 : 1) * (0.14 + random() * 0.42);
+      return {
+        x: random(),
+        y: random(),
+        radius: 8 + random() * 16,
+        angle: random() * Math.PI * 2,
+        vx: Math.cos(angle) * speedBand,
+        vy: Math.sin(angle) * speedBand,
+        rotation: random() * Math.PI * 2,
+        rotationSpeed: rotationBand,
+        opacity: 0.42 + random() * 0.3,
+        points: points,
+        craters: craters
+      };
+    });
+  })();
+
+  function drawAsteroidField(context, width, height, elapsed) {
+    const time = Math.max(0, Number(elapsed) || 0);
+    const scale = width / 1080;
+    context.save();
+
+    ASTEROID_FIELD.forEach(function (asteroid) {
+      const margin = asteroid.radius * 2.6;
+      const travelWidth = width + margin * 2;
+      const travelHeight = height + margin * 2;
+      const x = ((asteroid.x * width + asteroid.vx * time + margin) % travelWidth + travelWidth) % travelWidth - margin;
+      const y = ((asteroid.y * height + asteroid.vy * time + margin) % travelHeight + travelHeight) % travelHeight - margin;
+      const radius = asteroid.radius * scale;
+
+      context.save();
+      context.globalAlpha = asteroid.opacity;
+      context.translate(x, y);
+      context.rotate(asteroid.rotation + asteroid.rotationSpeed * time);
+
+      const rockGradient = context.createRadialGradient(
+        -radius * 0.34, -radius * 0.42, radius * 0.04,
+        radius * 0.08, radius * 0.12, radius * 1.25
+      );
+      rockGradient.addColorStop(0, '#b8c0ce');
+      rockGradient.addColorStop(0.42, '#808b9d');
+      rockGradient.addColorStop(1, '#414b5d');
+
+      context.beginPath();
+      asteroid.points.forEach(function (factor, index) {
+        const angle = index / asteroid.points.length * Math.PI * 2;
+        const pointX = Math.cos(angle) * radius * factor;
+        const pointY = Math.sin(angle) * radius * factor;
+        if (index === 0) context.moveTo(pointX, pointY);
+        else context.lineTo(pointX, pointY);
+      });
+      context.closePath();
+      context.fillStyle = rockGradient;
+      context.strokeStyle = 'rgba(30,38,54,0.92)';
+      context.lineWidth = Math.max(1.1, 1.65 * scale);
+      context.shadowColor = 'rgba(103,129,178,0.28)';
+      context.shadowBlur = 5 * scale;
+      context.fill();
+      context.stroke();
+      context.shadowBlur = 0;
+
+      asteroid.craters.forEach(function (crater) {
+        context.beginPath();
+        context.ellipse(
+          crater.x * radius, crater.y * radius,
+          crater.radius * radius * 1.15, crater.radius * radius * 0.78,
+          -0.35, 0, Math.PI * 2
+        );
+        context.fillStyle = 'rgba(42,51,67,0.34)';
+        context.fill();
+        context.strokeStyle = 'rgba(207,216,231,0.24)';
+        context.lineWidth = Math.max(0.6, 0.85 * scale);
+        context.stroke();
+      });
+
+      context.beginPath();
+      context.moveTo(-radius * 0.48, -radius * 0.48);
+      context.quadraticCurveTo(-radius * 0.08, -radius * 0.72, radius * 0.36, -radius * 0.43);
+      context.strokeStyle = 'rgba(231,237,247,0.28)';
+      context.lineWidth = Math.max(0.7, 1.1 * scale);
+      context.stroke();
+      context.restore();
+    });
+
     context.restore();
   }
 
@@ -1168,14 +1330,16 @@
   }
 
   function drawFrame(event, elapsed) {
-    drawBackground(ctx, W, H);
+    drawBackground(ctx, W, H, elapsed);
     const shouldAnimate = state.playing || state.exporting || state.seeking;
     const starMotion = getStarTransitionMotion(event, elapsed, shouldAnimate);
     if (!event) {
+      drawAsteroidField(ctx, W, H, elapsed);
       drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
       return;
     }
 
+    if (event.asteroidsEnabled !== false) drawAsteroidField(ctx, W, H, elapsed);
     if (event.starsEnabled) drawForegroundStars(ctx, W, H, starMotion.x, starMotion.y);
     if (event.sceneMode) {
       drawSceneFrame(event, elapsed);
