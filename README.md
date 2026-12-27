@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v4.4.0
+# FGP SIU2D Animations Engine — v4.5.0
 
 A engine compõe animações 2D em Canvas a partir de bases PNG transparentes e expressões faciais independentes. O SIU Script oferece dois fluxos: cenas simultâneas com vários personagens e o modo sequencial clássico. A exportação final permanece em MP4 H.264.
 
@@ -17,6 +17,14 @@ A engine compõe animações 2D em Canvas a partir de bases PNG transparentes e 
 Use o GitHub Pages ou um servidor HTTP local. Como a engine carrega `assets/manifest.json` com fetch, abrir diretamente por `file://` pode ser bloqueado pelo navegador.
 
 ## SIU Script 4.2
+
+### Fundo espacial — v4.5.0
+
+O cenário combina um gradiente azul-escuro/roxo animado com nebulosas discretas e um campo estelar contínuo. Asteroides de contorno escuro e preenchimento cinza atravessam o fundo em trajetórias retas, com velocidades e rotações variadas. A composição é determinística para manter a prévia e o MP4 consistentes.
+
+- `BKG.STARS: true|false;` controla a visibilidade do campo de estrelas.
+- `BKG.ASTEROIDS: true|false;` controla os asteroides. Eles ficam ativos por padrão e podem ser desligados em cenas que exigem um vazio espacial sem rochas.
+- O gradiente animado permanece ativo mesmo quando estrelas ou asteroides são desligados.
 
 ### Camadas visuais
 
@@ -83,7 +91,10 @@ A engine desenha a composição no Canvas a 30 FPS, captura um WebM temporário 
 
 - O catálogo é carregado de `assets/manifest.json`.
 - As imagens necessárias são carregadas sob demanda.
-- O campo estelar contém 560 estrelas distribuídas por todo o quadro, inclusive no centro; os personagens são desenhados à frente delas.
+- O fundo usa um gradiente espacial azul-marinho e roxo com nebulosas suaves em movimento lento, sincronizadas ao tempo da animação.
+- O campo estelar contém 560 estrelas distribuídas por todo o quadro, inclusive no centro.
+- Um campo determinístico de 18 asteroides cartoon cinza percorre o fundo em trajetórias retas de diferentes direções e velocidades. Cada um possui rotação independente, incluindo rochas que não giram.
+- Estrelas e asteroides são renderizados atrás dos personagens. O movimento do fundo acompanha reprodução, prévia, busca na timeline e exportação.
 - O Position Lab permite ajustar rosto e orientação independentemente por expressão.
 - Os vídeos anteriores continuam preservados em `assets/legacy-video/`.
 - A timeline suporta múltiplos personagens simultâneos, saídas animadas e zoom de câmera.
