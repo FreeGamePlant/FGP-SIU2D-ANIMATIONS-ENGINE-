@@ -18,11 +18,12 @@
     const spacing = Math.max(0.8, Math.min(1.2, Number(style.eyeSpacing) || 1));
     const browWeight = Math.max(0.75, Math.min(1.7, Number(style.browWeight) || 1));
     const mouthScale = Math.max(0.7, Math.min(1.4, Number(style.mouthScale) || 1));
+    const pupilScale = Math.max(0.75, Math.min(1.3, Number(style.pupilScale) || 1));
     const eyeY = 154;
     const leftX = 256 - 88 * spacing;
     const rightX = 256 + 88 * spacing;
     const gaze = settings.facing === 'left' ? -19 : settings.facing === 'right' ? 19 : 0;
-    const pupilRadius = 24 * eyeScale;
+    const pupilRadius = 24 * eyeScale * pupilScale;
     const irisRadius = 31 * eyeScale;
     const eyeRx = 54 * eyeScale;
     const eyeRy = (eyes === 'wide' || eyes === 'bright' || eyes === 'round' ? 73 : eyes === 'narrow' ? 47 : eyes === 'small' ? 52 : 63) * eyeScale;
@@ -32,10 +33,14 @@
     } else if (eyes === 'sunglasses') {
       eyeMarkup = '<path d="M ' + (leftX - 64) + ' 112 Q ' + leftX + ' 91 ' + (leftX + 64) + ' 112 L ' + (leftX + 53) + ' 173 Q ' + leftX + ' 192 ' + (leftX - 53) + ' 173 Z M ' + (rightX - 64) + ' 112 Q ' + rightX + ' 91 ' + (rightX + 64) + ' 112 L ' + (rightX + 53) + ' 173 Q ' + rightX + ' 192 ' + (rightX - 53) + ' 173 Z" fill="#172033" stroke="#090e18" stroke-width="13" stroke-linejoin="round"/><path d="M ' + (leftX - 28) + ' 124 l 28 -8 M ' + (rightX - 28) + ' 124 l 28 -8" stroke="#dce7f3" stroke-width="8" stroke-linecap="round" opacity=".75"/>';
     } else {
-      eyeMarkup = '<g><ellipse cx="' + leftX + '" cy="' + eyeY + '" rx="' + eyeRx + '" ry="' + eyeRy + '" fill="#fffdf9" stroke="' + line + '" stroke-width="12"/><ellipse cx="' + rightX + '" cy="' + eyeY + '" rx="' + eyeRx + '" ry="' + eyeRy + '" fill="#fffdf9" stroke="' + line + '" stroke-width="12"/><circle cx="' + (leftX + gaze) + '" cy="' + (eyeY + 3) + '" r="' + irisRadius + '" fill="' + iris + '"/><circle cx="' + (rightX + gaze) + '" cy="' + (eyeY + 3) + '" r="' + irisRadius + '" fill="' + iris + '"/><circle cx="' + (leftX + gaze + 3) + '" cy="' + (eyeY - 2) + '" r="' + pupilRadius + '" fill="#111827"/><circle cx="' + (rightX + gaze + 3) + '" cy="' + (eyeY - 2) + '" r="' + pupilRadius + '" fill="#111827"/><circle cx="' + (leftX + gaze - 8) + '" cy="' + (eyeY - 13) + '" r="8" fill="#ffffff"/><circle cx="' + (rightX + gaze - 8) + '" cy="' + (eyeY - 13) + '" r="8" fill="#ffffff"/></g>';
+      eyeMarkup = '<g><ellipse cx="' + leftX + '" cy="' + eyeY + '" rx="' + eyeRx + '" ry="' + eyeRy + '" fill="#fffdf9" stroke="' + line + '" stroke-width="12"/><ellipse cx="' + rightX + '" cy="' + eyeY + '" rx="' + eyeRx + '" ry="' + eyeRy + '" fill="#fffdf9" stroke="' + line + '" stroke-width="12"/><circle cx="' + (leftX + gaze) + '" cy="' + (eyeY + 3) + '" r="' + irisRadius + '" fill="' + iris + '"/><circle cx="' + (rightX + gaze) + '" cy="' + (eyeY + 3) + '" r="' + irisRadius + '" fill="' + iris + '"/><circle cx="' + (leftX + gaze + 3) + '" cy="' + (eyeY - 2) + '" r="' + pupilRadius + '" fill="#111827"/><circle cx="' + (rightX + gaze + 3) + '" cy="' + (eyeY - 2) + '" r="' + pupilRadius + '" fill="#111827"/><circle cx="' + (leftX + gaze - 9) + '" cy="' + (eyeY - 14) + '" r="9" fill="#ffffff"/><circle cx="' + (rightX + gaze - 9) + '" cy="' + (eyeY - 14) + '" r="9" fill="#ffffff"/><circle cx="' + (leftX + gaze + 12) + '" cy="' + (eyeY + 13) + '" r="4.5" fill="#ffffff" opacity=".9"/><circle cx="' + (rightX + gaze + 12) + '" cy="' + (eyeY + 13) + '" r="4.5" fill="#ffffff" opacity=".9"/></g>';
       if (eyes === 'relaxed' || eyes === 'sad') {
         eyeMarkup += '<path d="M ' + (leftX - 60) + ' 118 Q ' + leftX + ' 82 ' + (leftX + 60) + ' 118 M ' + (rightX - 60) + ' 118 Q ' + rightX + ' 82 ' + (rightX + 60) + ' 118" fill="#fffdf9" stroke="' + line + '" stroke-width="9"/>';
       }
+    }
+    let lashMarkup = '';
+    if (style.eyelashes && eyes !== 'closed' && eyes !== 'sunglasses') {
+      lashMarkup = '<path d="M ' + (leftX - 43) + ' 102 l -12 -17 M ' + (leftX - 17) + ' 88 l -3 -20 M ' + (leftX + 12) + ' 87 l 7 -18 M ' + (rightX - 12) + ' 87 l -7 -18 M ' + (rightX + 17) + ' 88 l 3 -20 M ' + (rightX + 43) + ' 102 l 12 -17" fill="none" stroke="' + line + '" stroke-width="8" stroke-linecap="round"/>';
     }
     let browMarkup = '';
     const browY = brows === 'angry' || brows === 'stern' ? 82 : brows === 'raised' || brows === 'curious' ? 58 : 70;
@@ -64,13 +69,15 @@
     if (settings.talking) {
       const rx = mouth === 'gasp' ? 34 : mouth === 'grin' ? 31 : 23;
       const ry = mouth === 'gasp' ? 38 : mouth === 'grin' ? 31 : 27;
-      mouthMarkup = '<ellipse cx="256" cy="' + (mouthY + 1) + '" rx="' + (rx * mouthScale) + '" ry="' + (ry * mouthScale) + '" fill="#692b38" stroke="' + line + '" stroke-width="11"/><path d="M ' + (256 - rx * .55) + ' ' + (mouthY + 14) + ' Q 256 ' + (mouthY + 35) + ' ' + (256 + rx * .55) + ' ' + (mouthY + 14) + '" fill="#ef9a9c" opacity=".9"/>';
+      const teeth = definition.teeth === false ? '' : '<path d="M ' + (256 - rx * .72) + ' ' + (mouthY - ry * .48) + ' Q 256 ' + (mouthY - ry * .18) + ' ' + (256 + rx * .72) + ' ' + (mouthY - ry * .48) + ' L ' + (256 + rx * .62) + ' ' + (mouthY + 2) + ' Q 256 ' + (mouthY + 8) + ' ' + (256 - rx * .62) + ' ' + (mouthY + 2) + ' Z" fill="#fffdf5" stroke="none"/>';
+      const tongue = definition.tongue === false ? '' : '<path d="M ' + (256 - rx * .58) + ' ' + (mouthY + ry * .35) + ' Q 256 ' + (mouthY + ry * 1.05) + ' ' + (256 + rx * .58) + ' ' + (mouthY + ry * .35) + ' Q 256 ' + (mouthY + ry * .18) + ' ' + (256 - rx * .58) + ' ' + (mouthY + ry * .35) + ' Z" fill="#f28b9b" stroke="#b94e66" stroke-width="3"/>';
+      mouthMarkup = '<ellipse cx="256" cy="' + (mouthY + 1) + '" rx="' + (rx * mouthScale) + '" ry="' + (ry * mouthScale) + '" fill="#692b38" stroke="' + line + '" stroke-width="11"/>' + teeth + tongue;
     } else {
       const path = mouthPaths[mouth] || mouthPaths.smile;
       mouthMarkup = '<path d="' + path + '" fill="none" stroke="' + line + '" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>';
     }
     const sleepAccent = definition.sleeping ? '<path d="M 380 48 l 19 -20 l 15 12 l 17 -20" fill="none" stroke="#a6b8d9" stroke-width="8" stroke-linecap="round"/>' : '';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="360" viewBox="0 0 512 360"><g>' + browMarkup + eyeMarkup + cheek + '<path d="M 246 220 Q 256 226 266 220" stroke="' + line + '" stroke-width="5" fill="none" opacity=".15"/>' + mouthMarkup + sleepAccent + '</g></svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="360" viewBox="0 0 512 360"><g>' + browMarkup + lashMarkup + eyeMarkup + cheek + mouthMarkup + sleepAccent + '</g></svg>';
   }
   global.SIU2DFaces = Object.freeze({
     register: register,
