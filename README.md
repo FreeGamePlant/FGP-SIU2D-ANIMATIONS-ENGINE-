@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v5.0.0
+# FGP SIU2D Animations Engine — v5.1.0
 
 A engine compõe animações 2D em Canvas usando bases tradicionais de personagens e rostos vetoriais SVG gerados por módulos JavaScript independentes. O SIU Script oferece dois fluxos: cenas simultâneas com vários personagens e o modo sequencial clássico. A exportação final permanece em MP4 H.264.
 
@@ -69,7 +69,7 @@ O modo sequencial clássico com `TRANSITION` continua disponível para scripts q
 
 ## Rostos vetoriais e expressões
 
-O manifesto liga cada expressão a um módulo `face.js`. O núcleo `js/faces/core.js` cria o SVG; cada módulo define olhos, sobrancelhas e boca. A engine prepara variantes de fala/pausa e de olhar para esquerda, centro e direita, e compõe essas variantes no Canvas para manter a prévia e a exportação MP4 alinhadas.
+O manifesto liga cada expressão a um módulo `face.js`. O núcleo `js/faces/core.js` cria o SVG; cada módulo define olhos, sobrancelhas e boca. As pupilas possuem brilho duplo e acompanham o olhar; durante a fala, a boca pode exibir dentes e língua. Cílios são ativados individualmente no estilo facial de Vênus, Terra e Lua. A engine prepara variantes de fala/pausa e de olhar para esquerda, centro e direita, e compõe essas variantes no Canvas para manter a prévia e a exportação MP4 alinhadas.
 - Terra/Vênus: expressão normal.
 - Marte/Mercúrio: expressão normal.
 - Júpiter/Urano: expressão normal, com arquivos de fala próprios e pausa compartilhada.
