@@ -77,7 +77,7 @@
       mouthMarkup = '<path d="' + path + '" fill="none" stroke="' + line + '" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>';
     }
     const sleepAccent = definition.sleeping ? '<path d="M 380 48 l 19 -20 l 15 12 l 17 -20" fill="none" stroke="#a6b8d9" stroke-width="8" stroke-linecap="round"/>' : '';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="360" viewBox="0 0 512 360"><g>' + browMarkup + lashMarkup + eyeMarkup + cheek + mouthMarkup + sleepAccent + '</g></svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="360" viewBox="0 0 512 360"><g>' + browMarkup + eyeMarkup + lashMarkup + cheek + mouthMarkup + sleepAccent + '</g></svg>';
   }
   global.SIU2DFaces = Object.freeze({
     register: register,
