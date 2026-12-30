@@ -1,4 +1,4 @@
-# SIU Script — versão 5.0.0
+# SIU Script — versão 5.1.0
 
 ## Modos de roteiro
 
@@ -133,7 +133,7 @@ O movimento é suavizado durante o tempo informado e o nível de zoom alcançado
 - `PERSONAGEM.FALA: "Texto" @2.5;` — cria uma fala; duração é opcional.
 - `PERSONAGEM.PAUSA: 1.2;` — cria uma pausa com duração obrigatória.
 
-Toda fala exige um direcionamento imediatamente anterior. O direcionamento é consumido pela fala; ele não é herdado pela próxima fala. A expressão permanece ativa até ser alterada. Os rostos são gerados por módulos JavaScript independentes em SVG vetorial e compostos no Canvas, mantendo a prévia e a exportação MP4 alinhadas.
+Toda fala exige um direcionamento imediatamente anterior. O direcionamento é consumido pela fala; ele não é herdado pela próxima fala. A expressão permanece ativa até ser alterada. Os rostos são gerados por módulos JavaScript independentes em SVG vetorial e compostos no Canvas, mantendo a prévia e a exportação MP4 alinhadas. As pupilas incluem brilhos duplos e acompanham o direcionamento. Durante a fala, a boca pode mostrar dentes e língua; os módulos podem desativar esses detalhes individualmente. Cílios são configurados por personagem no manifesto, ativos para Vênus, Terra e Lua. Não há nariz no modelo facial.
 
 ### Expressão universal — dormindo
 
