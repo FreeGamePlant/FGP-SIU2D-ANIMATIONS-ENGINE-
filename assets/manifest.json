@@ -1,5 +1,5 @@
 {
-  "version": "5.0.0",
+  "version": "5.1.0",
   "canvas": {
     "width": 1080,
     "height": 1920,
@@ -135,7 +135,8 @@
         "iris": "#b85d50",
         "eyeScale": 1.04,
         "eyeSpacing": 1.05,
-        "cheek": "#e99a91"
+        "cheek": "#e99a91",
+        "eyelashes": true
       }
     },
     {
@@ -160,7 +161,8 @@
       "faceStyle": {
         "iris": "#2e89a7",
         "eyeScale": 1,
-        "eyeSpacing": 1.02
+        "eyeSpacing": 1.02,
+        "eyelashes": true
       }
     },
     {
@@ -193,7 +195,8 @@
         "iris": "#8d79bd",
         "eyeScale": 1.1,
         "eyeSpacing": 1.08,
-        "cheek": "#e9a6ba"
+        "cheek": "#e9a6ba",
+        "eyelashes": true
       }
     },
     {
