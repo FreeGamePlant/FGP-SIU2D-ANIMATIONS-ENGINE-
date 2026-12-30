@@ -5,9 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080d25">
   <meta name="description" content="FGP SIU2D Animations Engine — composição de personagens por imagens, expressões e animação em Canvas.">
-  <title>FGP SIU2D Animations Engine · v4.5.0</title>
+  <title>FGP SIU2D Animations Engine · v5.0.0</title>
   <link rel="stylesheet" href="index.css?v=20261227-cinematic-space-v45">
-  <script src="js/app.js?v=20261227-cinematic-space-v45" defer></script>
+  <script src="js/faces/core.js" defer></script>
+    <script src="assets/expressions/shared/assustado/face.js" defer></script>
+    <script src="assets/expressions/shared/dormindo/face.js" defer></script>
+    <script src="assets/expressions/shared/interessado/face.js" defer></script>
+    <script src="assets/expressions/shared/irritado/face.js" defer></script>
+    <script src="assets/expressions/shared/jupiter-urano/face.js" defer></script>
+    <script src="assets/expressions/shared/marte-mercurio/face.js" defer></script>
+    <script src="assets/expressions/shared/terra-venus/face.js" defer></script>
+    <script src="assets/expressions/characters/sol/normal/face.js" defer></script>
+    <script src="assets/expressions/characters/lua/normal/face.js" defer></script>
+    <script src="assets/expressions/characters/lua/irritada/face.js" defer></script>
+    <script src="assets/expressions/characters/mercurio/oculos-escuros/face.js" defer></script>
+    <script src="assets/expressions/characters/plutao/normal/face.js" defer></script>
+    <script src="assets/expressions/characters/sagittarius-a/inicio/face.js" defer></script>
+    <script src="assets/expressions/characters/sagittarius-a/depois/face.js" defer></script>
+    <script src="assets/expressions/characters/proxima-centauri/normal/face.js" defer></script>
+    <script src="js/app.js?v=20261230-vector-faces-v50" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -16,7 +32,7 @@
         <span class="brand-mark">FGP</span>
         <span class="brand-copy"><strong>SIU2D ANIMATIONS ENGINE</strong><small>FREE GAME PLANT · IMAGE WORKSHOP</small></span>
       </a>
-      <div class="topbar-status"><span class="status-dot"></span><span>IMAGE ENGINE</span><span class="version">v4.5.0</span></div>
+      <div class="topbar-status"><span class="status-dot"></span><span>VECTOR FACE ENGINE</span><span class="version">v5.0.0</span></div>
     </header>
 
     <main>
@@ -24,7 +40,7 @@
         <div class="hero-copy">
           <p class="eyebrow">FGP ANIMATION SYSTEM · NEXT GENERATION</p>
           <h1>Mais controle. Mais vida.<br><span>Uma camada de cada vez.</span></h1>
-          <p>Monte cenas com vários personagens, bases PNG transparentes, posições, escalas e zoom de câmera renderizados diretamente pelo JavaScript.</p>
+          <p>Monte cenas com vários personagens, bases tradicionais em PNG e rostos vetoriais SVG gerados por módulos JavaScript, com posições, escalas e direção do olhar.</p>
         </div>
         <div class="hero-stats"><strong>2D</strong><span>IMAGE<br>COMPOSITION</span></div>
       </section>
@@ -43,14 +59,14 @@
             <label class="sr-only" for="script-input">Código SIU Script</label>
             <div class="code-editor"><div class="line-numbers" id="line-numbers" aria-hidden="true"><span>1</span></div><textarea id="script-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
             <div class="editor-footer"><p>Comandos: <code>CENA.MOSTRAR</code>, <code>CENA.OCULTAR</code>, <code>LAY</code>, <code>POS</code>, <code>WHT</code>, <code>ZOOM</code>, <code>FALA</code>, <code>PAUSA</code>, <code>EXPRESSAO</code> e <code>DIRECIONAMENTO</code>, <code>BKG.STARS</code> e <code>BKG.ASTEROIDS</code>. Toda FALA exige direcionamento. O modo sequencial clássico continua aceitando <code>TRANSITION</code>.</p><button class="button button-primary" id="analyze-button" type="button">Analisar roteiro</button></div>
-            <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Carregando biblioteca de imagens...</span></div>
+            <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Carregando módulos faciais e bases...</span></div>
           </section>
 
           <section class="panel preview-panel">
             <div class="panel-heading"><div><p class="eyebrow">LIVE COMPOSITION</p><h2>Prévia da animação</h2></div><span class="resolution-pill">9:16 · 1080 × 1920</span></div>
             <div class="preview-layout">
               <div class="stage-column">
-                <div class="stage-wrap"><canvas id="preview-canvas" width="1080" height="1920" aria-label="Prévia da animação SIU2D"></canvas><div class="stage-overlay" id="stage-placeholder"><span class="stage-play-icon">▶</span><strong>SIU2D IMAGE ENGINE</strong><small>Analise o roteiro para começar</small></div></div>
+                <div class="stage-wrap"><canvas id="preview-canvas" width="1080" height="1920" aria-label="Prévia da animação SIU2D"></canvas><div class="stage-overlay" id="stage-placeholder"><span class="stage-play-icon">▶</span><strong>SIU2D VECTOR FACE ENGINE</strong><small>Analise o roteiro para começar</small></div></div>
                 <div class="preview-caption"><span id="current-speaker">AGUARDANDO ROTEIRO</span><span id="current-time">00:00.0 / 00:00.0</span></div>
               </div>
               <div class="preview-side">
@@ -75,7 +91,7 @@
       <section class="tab-panel" id="tab-lab">
         <section class="panel lab-panel">
           <div class="panel-heading"><div><p class="eyebrow">CHARACTER CALIBRATION</p><h2>Position Lab</h2></div><span class="resolution-pill">AJUSTES LOCAIS</span></div>
-          <p class="section-copy">Ajuste a posição e o tamanho de cada rosto sobre a base real do planeta. Cada personagem e expressão pode ter seu próprio mapa.</p>
+          <p class="section-copy">Ajuste a posição e o tamanho de cada rosto vetorial sobre a base real do astro. Cada expressão pode ter sua própria calibração e direção do olhar.</p>
           <div class="lab-layout">
             <div class="lab-stage-wrap"><canvas id="lab-canvas" width="700" height="700" aria-label="Prévia de calibração"></canvas></div>
             <div class="lab-controls">
@@ -97,11 +113,11 @@
       </section>
 
       <section class="tab-panel" id="tab-library">
-        <section class="panel library-panel"><div class="panel-heading"><div><p class="eyebrow">ASSET CATALOG</p><h2>Biblioteca de personagens</h2></div><span class="library-count" id="library-count">0 personagens</span></div><div class="character-grid" id="character-grid"></div><div class="library-note"><strong>Estrutura:</strong> bases em <code>assets/characters/</code> e expressões em <code>assets/expressions/</code>. Os vídeos antigos foram preservados em <code>assets/legacy-video/</code>.</div></section>
+        <section class="panel library-panel"><div class="panel-heading"><div><p class="eyebrow">ASSET CATALOG</p><h2>Biblioteca de personagens</h2></div><span class="library-count" id="library-count">0 personagens</span></div><div class="character-grid" id="character-grid"></div><div class="library-note"><strong>Estrutura:</strong> bases em <code>assets/characters/</code> e módulos faciais JavaScript em <code>assets/expressions/</code>. Os vídeos antigos foram preservados em <code>assets/legacy-video/</code>.</div></section>
       </section>
     </main>
 
-    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v4.5.0</span></footer>
+    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>SIU2D ANIMATIONS ENGINE · IMAGE COMPOSITION v5.0.0</span></footer>
   </div>
 </body>
 </html>

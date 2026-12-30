@@ -1,5 +1,5 @@
 {
-  "version": "4.3.0",
+  "version": "5.0.0",
   "canvas": {
     "width": 1080,
     "height": 1920,
@@ -7,38 +7,25 @@
   },
   "sharedExpressions": {
     "assustado": {
-      "talk": "assets/expressions/shared/assustado/fala.png",
-      "pause": "assets/expressions/shared/assustado/pausa.png"
+      "module": "assets/expressions/shared/assustado/face.js"
     },
     "interessado": {
-      "talk": "assets/expressions/shared/interessado/fala.png",
-      "pause": "assets/expressions/shared/interessado/pausa.png"
+      "module": "assets/expressions/shared/interessado/face.js"
     },
     "irritado": {
-      "talk": "assets/expressions/shared/irritado/fala.png",
-      "pause": "assets/expressions/shared/irritado/pausa.png"
+      "module": "assets/expressions/shared/irritado/face.js"
     },
     "terra-venus": {
-      "talk": "assets/expressions/shared/terra-venus/fala.png",
-      "pause": "assets/expressions/shared/terra-venus/pausa.png"
+      "module": "assets/expressions/shared/terra-venus/face.js"
     },
     "marte-mercurio": {
-      "talk": "assets/expressions/shared/marte-mercurio/fala.png",
-      "pause": "assets/expressions/shared/marte-mercurio/pausa.png"
+      "module": "assets/expressions/shared/marte-mercurio/face.js"
     },
     "jupiter-urano": {
-      "talk": "assets/expressions/shared/jupiter-urano/fala-2.png",
-      "pause": "assets/expressions/shared/jupiter-urano/pausa.png"
+      "module": "assets/expressions/shared/jupiter-urano/face.js"
     },
     "dormindo": {
-      "frames": [
-        "assets/expressions/shared/dormindo/frame-01.png",
-        "assets/expressions/shared/dormindo/frame-02.png",
-        "assets/expressions/shared/dormindo/frame-03.png",
-        "assets/expressions/shared/dormindo/frame-04.png",
-        "assets/expressions/shared/dormindo/frame-05.png"
-      ],
-      "frameDuration": 0.2
+      "module": "assets/expressions/shared/dormindo/face.js"
     }
   },
   "characters": [
@@ -55,13 +42,18 @@
       },
       "expressions": {
         "normal": {
-          "talk": "assets/expressions/characters/sol/normal/fala.png",
-          "pause": "assets/expressions/characters/sol/normal/pausa.png"
+          "module": "assets/expressions/characters/sol/normal/face.js"
         },
         "brabo": "shared:irritado",
         "assustado": "shared:assustado",
         "interessado": "shared:interessado",
         "dormindo": "shared:dormindo"
+      },
+      "faceStyle": {
+        "iris": "#d39a35",
+        "eyeScale": 0.94,
+        "eyeSpacing": 0.98,
+        "browWeight": 1.25
       }
     },
     {
@@ -77,15 +69,20 @@
       },
       "expressions": {
         "normal": {
-          "talk": "assets/expressions/characters/sol/normal/fala.png",
-          "pause": "assets/expressions/characters/sol/normal/pausa.png"
+          "module": "assets/expressions/characters/sol/normal/face.js"
         },
         "brabo": "shared:irritado",
         "assustado": "shared:assustado",
         "interessado": "shared:interessado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 0.2
+      "displayScale": 0.2,
+      "faceStyle": {
+        "iris": "#a7b5c9",
+        "eyeScale": 0.94,
+        "eyeSpacing": 0.98,
+        "browWeight": 1.2
+      }
     },
     {
       "id": "mercurio",
@@ -102,14 +99,18 @@
         "normal": "shared:marte-mercurio",
         "interessado": "shared:interessado",
         "oculos-escuros": {
-          "talk": "assets/expressions/characters/mercurio/oculos-escuros/fala.png",
-          "pause": "assets/expressions/characters/mercurio/oculos-escuros/pausa.png"
+          "module": "assets/expressions/characters/mercurio/oculos-escuros/face.js"
         },
         "assustado": "shared:assustado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 0.384615
+      "displayScale": 0.384615,
+      "faceStyle": {
+        "iris": "#c9822c",
+        "eyeScale": 0.96,
+        "eyeSpacing": 1.02
+      }
     },
     {
       "id": "venus",
@@ -129,7 +130,13 @@
         "interessado": "shared:interessado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 1
+      "displayScale": 1,
+      "faceStyle": {
+        "iris": "#b85d50",
+        "eyeScale": 1.04,
+        "eyeSpacing": 1.05,
+        "cheek": "#e99a91"
+      }
     },
     {
       "id": "terra",
@@ -149,7 +156,12 @@
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 1
+      "displayScale": 1,
+      "faceStyle": {
+        "iris": "#2e89a7",
+        "eyeScale": 1,
+        "eyeSpacing": 1.02
+      }
     },
     {
       "id": "lua",
@@ -164,22 +176,25 @@
       },
       "expressions": {
         "normal": {
-          "talk": "assets/expressions/characters/lua/normal/fala.png",
-          "pause": "assets/expressions/characters/lua/normal/pausa.png"
+          "module": "assets/expressions/characters/lua/normal/face.js"
         },
         "braba": {
-          "talk": "assets/expressions/characters/lua/irritada/fala.png",
-          "pause": "assets/expressions/characters/lua/irritada/pausa.png"
+          "module": "assets/expressions/characters/lua/irritada/face.js"
         },
         "assustada": "shared:assustado",
         "interessado": "shared:interessado",
         "irritada": {
-          "talk": "assets/expressions/characters/lua/irritada/fala.png",
-          "pause": "assets/expressions/characters/lua/irritada/pausa.png"
+          "module": "assets/expressions/characters/lua/irritada/face.js"
         },
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 0.25
+      "displayScale": 0.25,
+      "faceStyle": {
+        "iris": "#8d79bd",
+        "eyeScale": 1.1,
+        "eyeSpacing": 1.08,
+        "cheek": "#e9a6ba"
+      }
     },
     {
       "id": "marte",
@@ -199,7 +214,12 @@
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 0.5
+      "displayScale": 0.5,
+      "faceStyle": {
+        "iris": "#984a35",
+        "eyeScale": 0.94,
+        "eyeSpacing": 0.98
+      }
     },
     {
       "id": "jupiter",
@@ -219,7 +239,12 @@
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 2.5
+      "displayScale": 2.5,
+      "faceStyle": {
+        "iris": "#a86e3d",
+        "eyeScale": 1.08,
+        "eyeSpacing": 1.06
+      }
     },
     {
       "id": "saturno",
@@ -238,7 +263,13 @@
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 2.3
+      "displayScale": 2.3,
+      "faceStyle": {
+        "iris": "#8f947d",
+        "eyeScale": 0.9,
+        "eyeSpacing": 1.02,
+        "browWeight": 1.35
+      }
     },
     {
       "id": "urano",
@@ -259,7 +290,12 @@
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 1.5
+      "displayScale": 1.5,
+      "faceStyle": {
+        "iris": "#4b9eaa",
+        "eyeScale": 0.98,
+        "eyeSpacing": 1.02
+      }
     },
     {
       "id": "netuno",
@@ -274,15 +310,19 @@
       },
       "expressions": {
         "normal": {
-          "talk": "assets/expressions/shared/marte-mercurio/fala.png",
-          "pause": "assets/expressions/shared/marte-mercurio/pausa.png"
+          "module": "assets/expressions/shared/marte-mercurio/face.js"
         },
         "assustado": "shared:assustado",
         "interessado": "shared:interessado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 1.5
+      "displayScale": 1.5,
+      "faceStyle": {
+        "iris": "#416bb7",
+        "eyeScale": 0.98,
+        "eyeSpacing": 1.02
+      }
     },
     {
       "id": "plutao",
@@ -297,15 +337,20 @@
       },
       "expressions": {
         "normal": {
-          "talk": "assets/expressions/characters/plutao/normal/fala.png",
-          "pause": "assets/expressions/characters/plutao/normal/pausa.png"
+          "module": "assets/expressions/characters/plutao/normal/face.js"
         },
         "contente": "shared:interessado",
         "assustado": "shared:assustado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 0.178571
+      "displayScale": 0.178571,
+      "faceStyle": {
+        "iris": "#8874ad",
+        "eyeScale": 0.9,
+        "eyeSpacing": 0.98,
+        "cheek": "#c3a9da"
+      }
     },
     {
       "id": "ceres",
@@ -324,6 +369,12 @@
         "interessado": "shared:interessado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
+      },
+      "faceStyle": {
+        "iris": "#7d8580",
+        "eyeScale": 0.82,
+        "eyeSpacing": 0.96,
+        "browWeight": 1.15
       }
     },
     {
@@ -343,6 +394,11 @@
         "interessado": "shared:interessado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
+      },
+      "faceStyle": {
+        "iris": "#a56d50",
+        "eyeScale": 1.06,
+        "eyeSpacing": 1.08
       }
     },
     {
@@ -362,6 +418,11 @@
         "interessado": "shared:interessado",
         "irritado": "shared:irritado",
         "dormindo": "shared:dormindo"
+      },
+      "faceStyle": {
+        "iris": "#98725e",
+        "eyeScale": 1.06,
+        "eyeSpacing": 1.08
       }
     },
     {
@@ -394,23 +455,25 @@
       },
       "expressions": {
         "normal": {
-          "base": "assets/characters/sagittarius-a/inicio.jpg",
-          "talk": "assets/expressions/characters/sagittarius-a/inicio/fala.png",
-          "pause": "assets/expressions/characters/sagittarius-a/inicio/pausa.png"
+          "module": "assets/expressions/characters/sagittarius-a/inicio/face.js",
+          "base": "assets/characters/sagittarius-a/inicio.jpg"
         },
         "inicio": {
-          "base": "assets/characters/sagittarius-a/inicio.jpg",
-          "talk": "assets/expressions/characters/sagittarius-a/inicio/fala.png",
-          "pause": "assets/expressions/characters/sagittarius-a/inicio/pausa.png"
+          "module": "assets/expressions/characters/sagittarius-a/inicio/face.js",
+          "base": "assets/characters/sagittarius-a/inicio.jpg"
         },
         "depois": {
-          "base": "assets/characters/sagittarius-a/depois.jpg",
-          "talk": "assets/expressions/characters/sagittarius-a/depois/fala.png",
-          "pause": "assets/expressions/characters/sagittarius-a/depois/pausa.png"
+          "module": "assets/expressions/characters/sagittarius-a/depois/face.js",
+          "base": "assets/characters/sagittarius-a/depois.jpg"
         },
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 0.2
+      "displayScale": 0.2,
+      "faceStyle": {
+        "iris": "#bda36c",
+        "eyeScale": 0.98,
+        "eyeSpacing": 1
+      }
     },
     {
       "id": "proxima-centauri",
@@ -425,12 +488,16 @@
       },
       "expressions": {
         "normal": {
-          "talk": "assets/expressions/characters/proxima-centauri/normal/fala.png",
-          "pause": "assets/expressions/characters/proxima-centauri/normal/pausa.png"
+          "module": "assets/expressions/characters/proxima-centauri/normal/face.js"
         },
         "dormindo": "shared:dormindo"
       },
-      "displayScale": 0.2
+      "displayScale": 0.2,
+      "faceStyle": {
+        "iris": "#b64e43",
+        "eyeScale": 1,
+        "eyeSpacing": 1
+      }
     }
   ]
 }

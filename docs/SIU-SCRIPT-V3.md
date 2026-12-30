@@ -1,4 +1,4 @@
-# SIU Script — versão 4.3.0
+# SIU Script — versão 5.0.0
 
 ## Modos de roteiro
 
@@ -127,13 +127,13 @@ O movimento é suavizado durante o tempo informado e o nível de zoom alcançado
 ## Expressões, fala e pausa
 
 - `PERSONAGEM.EXPRESSAO: "nome";` — define a expressão persistente.
-- `PERSONAGEM.DIRECIONAMENTO: "esquerdo";` — direciona a face para a esquerda.
-- `PERSONAGEM.DIRECIONAMENTO: "nulo";` — mantém a face frontal/central.
-- `PERSONAGEM.DIRECIONAMENTO: "direito";` — direciona a face para a direita.
+- `PERSONAGEM.DIRECIONAMENTO: "esquerdo";` — move as pupilas para acompanhar o lado esquerdo, sem espelhar o rosto.
+- `PERSONAGEM.DIRECIONAMENTO: "nulo";` — centraliza o olhar.
+- `PERSONAGEM.DIRECIONAMENTO: "direito";` — move as pupilas para acompanhar o lado direito, sem espelhar o rosto.
 - `PERSONAGEM.FALA: "Texto" @2.5;` — cria uma fala; duração é opcional.
 - `PERSONAGEM.PAUSA: 1.2;` — cria uma pausa com duração obrigatória.
 
-Toda fala exige um direcionamento imediatamente anterior. O direcionamento é consumido pela fala; ele não é herdado pela próxima fala. A expressão permanece ativa até ser alterada.
+Toda fala exige um direcionamento imediatamente anterior. O direcionamento é consumido pela fala; ele não é herdado pela próxima fala. A expressão permanece ativa até ser alterada. Os rostos são gerados por módulos JavaScript independentes em SVG vetorial e compostos no Canvas, mantendo a prévia e a exportação MP4 alinhadas.
 
 ### Expressão universal — dormindo
 

@@ -1,15 +1,15 @@
-# FGP SIU2D Animations Engine — v4.5.0
+# FGP SIU2D Animations Engine — v5.0.0
 
-A engine compõe animações 2D em Canvas a partir de bases PNG transparentes e expressões faciais independentes. O SIU Script oferece dois fluxos: cenas simultâneas com vários personagens e o modo sequencial clássico. A exportação final permanece em MP4 H.264.
+A engine compõe animações 2D em Canvas usando bases tradicionais de personagens e rostos vetoriais SVG gerados por módulos JavaScript independentes. O SIU Script oferece dois fluxos: cenas simultâneas com vários personagens e o modo sequencial clássico. A exportação final permanece em MP4 H.264.
 
 ## Estrutura
 
 - `index.html`, `index.css`: interface.
 - `js/app.js`: parser SIU Script, timeline, composição, calibração e exportação.
-- `assets/manifest.json`: catálogo de personagens, bases e expressões.
-- `assets/characters/<id>/`: imagens-base dos personagens.
-- `assets/expressions/shared/dormindo/`: sequência universal de cinco quadros PNG da expressão dormindo.
-- `assets/expressions/`: demais expressões PNG transparentes.
+- `assets/manifest.json`: catálogo de personagens, bases, estilos faciais e módulos de expressão.
+- `assets/characters/<id>/`: imagens-base dos personagens (preservadas como PNG/JPG/SVG).
+- `assets/expressions/shared/` e `assets/expressions/characters/`: módulos JavaScript independentes que descrevem cada expressão em SVG vetorial.
+- `js/faces/core.js`: renderizador SVG compartilhado; cada pasta de expressão possui seu próprio `face.js`.
 - `assets/legacy-video/`: biblioteca MP4 antiga preservada como arquivo histórico.
 
 ## Executar
@@ -67,9 +67,9 @@ TERRA.ZOOM: "+", 2, 1.5, [300, 900];
 
 O modo sequencial clássico com `TRANSITION` continua disponível para scripts que não usam `CENA.MOSTRAR`. Consulte `docs/SIU-SCRIPT-V3.md` para a referência completa.
 
-## Expressões e arquivos
+## Rostos vetoriais e expressões
 
-O manifesto liga os rostos compartilhados:
+O manifesto liga cada expressão a um módulo `face.js`. O núcleo `js/faces/core.js` cria o SVG; cada módulo define olhos, sobrancelhas e boca. A engine prepara variantes de fala/pausa e de olhar para esquerda, centro e direita, e compõe essas variantes no Canvas para manter a prévia e a exportação MP4 alinhadas.
 - Terra/Vênus: expressão normal.
 - Marte/Mercúrio: expressão normal.
 - Júpiter/Urano: expressão normal, com arquivos de fala próprios e pausa compartilhada.
@@ -77,7 +77,7 @@ O manifesto liga os rostos compartilhados:
 - Mercúrio: interessado e óculos escuros.
 - Assustado, interessado e irritado: biblioteca compartilhada.
 
-As bases de Netuno, Ceres, Fobos e Deimos estão cadastradas; expressões universais podem ser usadas quando apropriado. A expressão universal `dormindo` anima cinco quadros em loop, com 0,2 s por quadro, e pode ser aplicada a todos os personagens com rosto.
+As bases de Netuno, Ceres, Fobos e Deimos estão cadastradas; expressões universais podem ser usadas quando apropriado. A expressão universal `dormindo` usa pálpebras fechadas e mantém a animação da boca durante a fala. A direção movimenta as pupilas; o rosto inteiro não é espelhado.
 
 ## Position Lab
 
@@ -95,7 +95,7 @@ A engine desenha a composição no Canvas a 30 FPS, captura um WebM temporário 
 - O campo estelar contém 560 estrelas distribuídas por todo o quadro, inclusive no centro.
 - Um campo determinístico de 18 asteroides cartoon cinza percorre o fundo em trajetórias retas de diferentes direções e velocidades. Cada um possui rotação independente, incluindo rochas que não giram.
 - Estrelas e asteroides são renderizados atrás dos personagens. O movimento do fundo acompanha reprodução, prévia, busca na timeline e exportação.
-- O Position Lab permite ajustar rosto e orientação independentemente por expressão.
+- O Position Lab permite ajustar posição, escala e orientação do olhar independentemente por expressão.
 - Os vídeos anteriores continuam preservados em `assets/legacy-video/`.
 - A timeline suporta múltiplos personagens simultâneos, saídas animadas e zoom de câmera.
 

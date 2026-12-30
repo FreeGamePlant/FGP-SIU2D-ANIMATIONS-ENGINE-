@@ -51,6 +51,7 @@
     events: [], totalDuration: 0, playhead: 0, playing: false, exporting: false,
     startTime: 0, rafId: 0, activeEventId: null, currentEvent: null,
     imageCache: Object.create(null), imagePromises: Object.create(null), missingAssets: [],
+    faceImageCache: Object.create(null), faceImagePromises: Object.create(null),
     positions: Object.create(null), labCharacter: 'terra', labExpression: 'normal',
     recorder: null, recorderChunks: [], exportStream: null,
     exportCancelled: false, exportStopTimer: 0, mediabunnyPromise: null,
@@ -781,17 +782,9 @@
     function addCharacterAssets(characterId, expression) {
       const character = state.characters.find(function (item) { return item.id === characterId; });
       if (!character) return;
-      if (character.face === false) {
-        if (character.base) paths.push(character.base);
-        return;
-      }
-      const face = resolveExpression(character, expression || 'normal');
+      const face = character.face === false ? null : resolveExpression(character, expression || 'normal');
       const basePath = face && face.base ? face.base : character.base;
       if (basePath) paths.push(basePath);
-      if (face) {
-      if (Array.isArray(face.frames)) paths.push.apply(paths, face.frames);
-      else paths.push(face.talk, face.pause);
-    }
     }
     (events || []).forEach(function (event) {
       if (event.sceneMode && Array.isArray(event.sceneActors)) {
@@ -803,6 +796,82 @@
       }
     });
     return Array.from(new Set(paths.filter(Boolean)));
+  }
+
+  function collectEventFaces(events) {
+    const requests = [];
+    const seen = Object.create(null);
+    function add(characterId, expression) {
+      const character = state.characters.find(function (item) { return item.id === characterId; });
+      if (!character || character.face === false) return;
+      const name = expression || 'normal';
+      const key = character.id + '|' + name;
+      if (seen[key]) return;
+      seen[key] = true;
+      requests.push({ character: character, expression: name });
+    }
+    (events || []).forEach(function (event) {
+      if (event.sceneMode && Array.isArray(event.sceneActors)) {
+        event.sceneActors.forEach(function (actor) { add(actor.characterId, actor.expression); });
+      } else {
+        add(event.characterId, event.expression);
+      }
+    });
+    return requests;
+  }
+
+  function faceVariantKey(character, expression, mouth, facing) {
+    return [character.id, expression, mouth, facing].join('|');
+  }
+
+  function loadFaceVariant(character, expression, face, mouth, facing) {
+    const key = faceVariantKey(character, expression, mouth, facing);
+    if (state.faceImageCache[key]) return Promise.resolve(state.faceImageCache[key]);
+    if (state.faceImagePromises[key]) return state.faceImagePromises[key];
+    if (!face.module || !window.SIU2DFaces || !window.SIU2DFaces.has(face.module)) {
+      return Promise.reject(new Error('Módulo facial ausente para ' + character.name + ': ' + (face.module || expression)));
+    }
+    const svg = window.SIU2DFaces.renderSvg(face.module, {
+      talking: mouth === 'talk',
+      facing: facing,
+      style: character.faceStyle || {}
+    });
+    const image = new Image();
+    const promise = new Promise(function (resolve, reject) {
+      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      image.decoding = 'async';
+      image.onload = function () {
+        URL.revokeObjectURL(url);
+        state.faceImageCache[key] = image;
+        delete state.faceImagePromises[key];
+        resolve(image);
+      };
+      image.onerror = function () {
+        URL.revokeObjectURL(url);
+        delete state.faceImagePromises[key];
+        reject(new Error('Não foi possível preparar o rosto vetorial: ' + character.name + ' · ' + expression));
+      };
+      image.src = url;
+    });
+    state.faceImagePromises[key] = promise;
+    return promise;
+  }
+
+  async function ensureFaceVariants(requests) {
+    const tasks = [];
+    (requests || []).forEach(function (request) {
+      const character = request.character;
+      const expression = request.expression || 'normal';
+      const face = resolveExpression(character, expression);
+      if (!character || character.face === false || !face) return;
+      ['left', 'center', 'right'].forEach(function (facing) {
+        ['talk', 'pause'].forEach(function (mouth) {
+          tasks.push(loadFaceVariant(character, expression, face, mouth, facing));
+        });
+      });
+    });
+    await Promise.all(tasks);
+    return { loaded: tasks.length, total: tasks.length };
   }
 
   function updateAssetNotice(title, description, status) {
@@ -819,11 +888,8 @@
     const expression = state.labExpression;
     const face = character.face === false ? null : resolveExpression(character, expression);
     const paths = [face && face.base ? face.base : character.base];
-    if (face) {
-      if (Array.isArray(face.frames)) paths.push.apply(paths, face.frames);
-      else paths.push(face.talk, face.pause);
-    }
     await loadImagesWithLimit(paths, null, 3);
+    await ensureFaceVariants([{ character: character, expression: expression }]);
     if (state.labCharacter === character.id && state.labExpression === expression) renderLab();
   }
 
@@ -1077,39 +1143,21 @@
 
   function drawFace(context, character, expression, type, baseX, baseY, baseWidth, baseHeight, time, facing, labMode) {
     const face = resolveExpression(character, expression);
-    if (!face) return;
-    const frames = Array.isArray(face.frames) ? face.frames.filter(Boolean) : [];
-    const frameDuration = Number(face.frameDuration) > 0 ? Number(face.frameDuration) : 0.2;
-    const frameIndex = frames.length
-      ? Math.floor(Math.max(0, Number(time) || 0) / frameDuration) % frames.length
-      : -1;
-    const open = type === 'fala' && (Math.sin(time * Math.PI * 2 * 4.6) > -0.12);
-    const preferredPath = frames.length ? frames[frameIndex] : (open ? face.talk : face.pause);
-    const fallbackPath = frames.length ? frames[0] : (open ? face.pause : face.talk);
-    const preferredImage = state.imageCache[preferredPath];
-    const fallbackImage = state.imageCache[fallbackPath];
-    const image = preferredImage && preferredImage.complete && preferredImage.naturalWidth
-      ? preferredImage
-      : fallbackImage && fallbackImage.complete && fallbackImage.naturalWidth
-        ? fallbackImage
-        : null;
-    if (!image) return;
+    if (!face || !face.module) return;
     const position = getPosition(character, expression);
-    // A escala é relativa à largura real da base; a proporção original do PNG é preservada.
+    const talking = type === 'fala' && (Math.sin(time * Math.PI * 2 * 4.6) > -0.12);
+    const direction = facing || position.facing || 'center';
+    const mouth = talking ? 'talk' : 'pause';
+    const image = state.faceImageCache[faceVariantKey(character, expression, mouth, direction)];
+    if (!image || !image.complete || !image.naturalWidth) return;
     const width = baseWidth * position.scale;
     const height = width * (image.naturalHeight / image.naturalWidth);
-    // O rosto permanece rigidamente preso à base: toda flutuação, deslocamento,
-    // squash/stretch e transição já são aplicados à camada do personagem.
-    // Não adicionar um segundo drift aqui, pois isso faz a expressão escapar do astro.
     const centerX = baseX + position.x * baseWidth;
     const centerY = baseY + position.y * baseHeight;
     context.save();
     context.translate(centerX, centerY);
-    // Rotação fixa por personagem. Urano mantém o rosto deitado (-90°) em todos os quadros.
     const faceRotation = Number(character.faceRotation) || 0;
     if (faceRotation) context.rotate(faceRotation * Math.PI / 180);
-    const direction = facing || position.facing || 'center';
-    if (direction === 'left') context.scale(-1, 1);
     context.drawImage(image, -width / 2, -height / 2, width, height);
     context.restore();
   }
@@ -1579,20 +1627,22 @@
     }
 
     const paths = collectEventImagePaths(result.events);
+    const faceRequests = collectEventFaces(result.events);
     $('analyze-button').disabled = true;
-    $('analyze-button').textContent = 'Carregando imagens...';
+    $('analyze-button').textContent = 'Preparando rostos...';
     $('play-button').disabled = true;
     $('stop-button').disabled = true;
     $('export-button').disabled = true;
-    updateAssetNotice('Preparando imagens do roteiro', 'Carregando somente os arquivos necessários, com limite de conexões e tempo máximo por imagem.', 'loading');
-    setDiagnostics('Sintaxe válida. Preparando ' + paths.length + ' arquivo(s) de imagem...', 'info');
+    updateAssetNotice('Preparando bases e rostos vetoriais', 'Carregando as bases tradicionais e gerando os rostos SVG a partir dos módulos JavaScript.', 'loading');
+    setDiagnostics('Sintaxe válida. Preparando ' + paths.length + ' base(s) e ' + faceRequests.length + ' expressão(ões) vetorial(is)...', 'info');
 
     try {
       const summary = await loadImagesWithLimit(paths, function (done, total, path, success) {
         if (token !== state.analysisToken) return;
-        $('analyze-button').textContent = 'Imagens ' + done + '/' + total;
-        setDiagnostics('Carregando imagens do roteiro: ' + done + '/' + total + (success ? ' · arquivo pronto.' : ' · arquivo indisponível; tentando continuar.'), 'info');
+        $('analyze-button').textContent = 'Bases ' + done + '/' + total;
+        setDiagnostics('Carregando bases do roteiro: ' + done + '/' + total + (success ? ' · base pronta.' : ' · base indisponível; tentando continuar.'), 'info');
       }, IMAGE_LOAD_CONCURRENCY);
+      const faceSummary = await ensureFaceVariants(faceRequests);
 
       if (token !== state.analysisToken) return false;
 
@@ -1616,17 +1666,17 @@
       if (summary.missing.length) {
         const names = summary.missing.slice(0, 2).map(function (path) { return path.split('/').pop(); }).join(', ');
         const suffix = summary.missing.length > 2 ? ' e mais ' + (summary.missing.length - 2) : '';
-        updateAssetNotice('Imagens parcialmente disponíveis', summary.loaded + '/' + summary.total + ' carregadas · ' + summary.missing.length + ' indisponível(is).', 'warning');
-        setDiagnostics('Roteiro válido e pronto. ' + summary.missing.length + ' imagem(ns) não carregaram (' + names + suffix + '). A prévia usará marcadores visuais nesses pontos; tente analisar novamente quando a conexão estiver estável.', 'info');
+        updateAssetNotice('Bases parcialmente disponíveis', summary.loaded + '/' + summary.total + ' carregadas · ' + summary.missing.length + ' indisponível(is).', 'warning');
+        setDiagnostics('Roteiro válido e pronto. ' + summary.missing.length + ' base(s) não carregaram (' + names + suffix + '). As expressões vetoriais foram preparadas normalmente.', 'info');
       } else {
-        updateAssetNotice('Imagens do roteiro prontas', summary.loaded + ' arquivo(s) carregado(s) sem falhas.', 'success');
-        setDiagnostics(state.events.length + ' evento(s) preparado(s). Todas as imagens necessárias estão prontas para composição.', 'success');
+        updateAssetNotice('Bases e rostos vetoriais prontos', summary.loaded + ' base(s) e ' + faceSummary.loaded + ' variante(s) facial(is) preparadas.', 'success');
+        setDiagnostics(state.events.length + ' evento(s) preparado(s). As bases e os rostos vetoriais estão prontos para prévia e exportação.', 'success');
       }
       return true;
     } catch (error) {
       if (token === state.analysisToken) {
-        updateAssetNotice('Falha ao preparar imagens', 'A análise não ficou presa. Tente novamente; os caminhos e detalhes da falha foram preservados no aviso.', 'warning');
-        setDiagnostics('Não foi possível preparar as imagens do roteiro: ' + (error && error.message ? error.message : 'erro desconhecido') + '.', 'error');
+        updateAssetNotice('Falha ao preparar bases ou rostos', 'A análise não ficou presa. Verifique os módulos JavaScript e tente novamente.', 'warning');
+        setDiagnostics('Não foi possível preparar as bases e os rostos vetoriais: ' + (error && error.message ? error.message : 'erro desconhecido') + '.', 'error');
         $('play-button').disabled = !state.events.length;
         $('export-button').disabled = !state.events.length;
       }
