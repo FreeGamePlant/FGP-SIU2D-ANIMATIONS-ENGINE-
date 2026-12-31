@@ -1203,6 +1203,9 @@
     const faceRotation = Number(character.faceRotation) || 0;
     if (faceRotation) context.rotate(faceRotation * Math.PI / 180);
     context.drawImage(image, -width / 2, -height / 2, width, height);
+    const faceDefinition = window.SIU2DFaces && window.SIU2DFaces.getDefinition
+      ? window.SIU2DFaces.getDefinition(face.module) : null;
+    if (!faceDefinition || (faceDefinition.eyes !== 'closed' && faceDefinition.eyes !== 'sunglasses')) {
     context.save();
     context.scale(width / 512, height / 360);
     [168, 344].forEach(function (eyeX) {
@@ -1243,6 +1246,7 @@
       }
       context.restore();
     });
+    }
     context.restore();
     context.restore();
   }
