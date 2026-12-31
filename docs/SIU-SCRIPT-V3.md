@@ -1,4 +1,13 @@
-# SIU Script — versão 5.1.0
+# SIU Script — versão 6.0.0
+
+## Formato de vídeo
+
+O formato é selecionado na interface, sem alterar o roteiro:
+
+- `9:16`: 1080 × 1920, orientação vertical.
+- `16:9`: 1920 × 1080, orientação horizontal.
+
+As posições do Position Lab e as coordenadas normalizadas de cena são reaproveitadas nos dois formatos. Coordenadas manuais em `POS` são expressas em pixels do formato ativo.
 
 ## Modos de roteiro
 
