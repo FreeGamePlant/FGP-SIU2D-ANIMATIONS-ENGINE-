@@ -513,12 +513,21 @@
           : scenePosition(target.id);
         const dx = targetPosition.x - sourcePosition.x;
         const dy = targetPosition.y - sourcePosition.y;
+        const sectors = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
         if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) {
-          errors.push('Linha ' + (index + 1) + ': não foi possível calcular o olhar para ' + target.name + '; ajuste a posição dos personagens.');
+          const visibleIds = Object.keys(sceneActors);
+          const sourceIndex = visibleIds.indexOf(character.id);
+          const targetIndex = visibleIds.indexOf(target.id);
+          if (sourceIndex >= 0 && targetIndex >= 0 && sourceIndex !== targetIndex) {
+            directions[character.id] = targetIndex > sourceIndex ? 'right' : 'left';
+          } else {
+            const sourceOrder = CHARACTER_ORDER.indexOf(character.id);
+            const targetOrder = CHARACTER_ORDER.indexOf(target.id);
+            directions[character.id] = targetOrder >= 0 && sourceOrder >= 0 && targetOrder < sourceOrder ? 'left' : 'right';
+          }
           return;
         }
         const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-        const sectors = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
         directions[character.id] = sectors[Math.round(((angle + 360) % 360) / 45) % 8];
         return;
       }
