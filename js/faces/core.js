@@ -22,7 +22,8 @@
     const eyeY = 154;
     const leftX = 256 - 88 * spacing;
     const rightX = 256 + 88 * spacing;
-    const gaze = settings.facing === 'left' ? -19 : settings.facing === 'right' ? 19 : 0;
+    const gazeX = settings.facing.indexOf('left') >= 0 ? -19 : settings.facing.indexOf('right') >= 0 ? 19 : 0;
+    const gazeY = settings.facing.indexOf('up') === 0 ? -13 : settings.facing.indexOf('down') === 0 ? 13 : 0;
     const pupilRadius = 24 * eyeScale * pupilScale;
     const irisRadius = 31 * eyeScale;
     const eyeRx = 54 * eyeScale;
@@ -33,7 +34,7 @@
     } else if (eyes === 'sunglasses') {
       eyeMarkup = '<path d="M ' + (leftX - 64) + ' 112 Q ' + leftX + ' 91 ' + (leftX + 64) + ' 112 L ' + (leftX + 53) + ' 173 Q ' + leftX + ' 192 ' + (leftX - 53) + ' 173 Z M ' + (rightX - 64) + ' 112 Q ' + rightX + ' 91 ' + (rightX + 64) + ' 112 L ' + (rightX + 53) + ' 173 Q ' + rightX + ' 192 ' + (rightX - 53) + ' 173 Z" fill="#172033" stroke="#090e18" stroke-width="13" stroke-linejoin="round"/><path d="M ' + (leftX - 28) + ' 124 l 28 -8 M ' + (rightX - 28) + ' 124 l 28 -8" stroke="#dce7f3" stroke-width="8" stroke-linecap="round" opacity=".75"/>';
     } else {
-      eyeMarkup = '<g><ellipse cx="' + leftX + '" cy="' + eyeY + '" rx="' + eyeRx + '" ry="' + eyeRy + '" fill="#fffdf9" stroke="' + line + '" stroke-width="12"/><ellipse cx="' + rightX + '" cy="' + eyeY + '" rx="' + eyeRx + '" ry="' + eyeRy + '" fill="#fffdf9" stroke="' + line + '" stroke-width="12"/><circle cx="' + (leftX + gaze) + '" cy="' + (eyeY + 3) + '" r="' + irisRadius + '" fill="' + iris + '"/><circle cx="' + (rightX + gaze) + '" cy="' + (eyeY + 3) + '" r="' + irisRadius + '" fill="' + iris + '"/><circle cx="' + (leftX + gaze + 3) + '" cy="' + (eyeY - 2) + '" r="' + pupilRadius + '" fill="#111827"/><circle cx="' + (rightX + gaze + 3) + '" cy="' + (eyeY - 2) + '" r="' + pupilRadius + '" fill="#111827"/><circle cx="' + (leftX + gaze - 9) + '" cy="' + (eyeY - 14) + '" r="9" fill="#ffffff"/><circle cx="' + (rightX + gaze - 9) + '" cy="' + (eyeY - 14) + '" r="9" fill="#ffffff"/><circle cx="' + (leftX + gaze + 12) + '" cy="' + (eyeY + 13) + '" r="4.5" fill="#ffffff" opacity=".9"/><circle cx="' + (rightX + gaze + 12) + '" cy="' + (eyeY + 13) + '" r="4.5" fill="#ffffff" opacity=".9"/></g>';
+      eyeMarkup = '<g><ellipse cx="' + leftX + '" cy="' + eyeY + '" rx="' + eyeRx + '" ry="' + eyeRy + '" fill="#fffdf9" stroke="' + line + '" stroke-width="12"/><ellipse cx="' + rightX + '" cy="' + eyeY + '" rx="' + eyeRx + '" ry="' + eyeRy + '" fill="#fffdf9" stroke="' + line + '" stroke-width="12"/><circle cx="' + (leftX + gazeX) + '" cy="' + (eyeY + 3 + gazeY) + '" r="' + irisRadius + '" fill="' + iris + '"/><circle cx="' + (rightX + gazeX) + '" cy="' + (eyeY + 3 + gazeY) + '" r="' + irisRadius + '" fill="' + iris + '"/><circle cx="' + (leftX + gazeX + 3) + '" cy="' + (eyeY - 2 + gazeY) + '" r="' + pupilRadius + '" fill="#111827"/><circle cx="' + (rightX + gazeX + 3) + '" cy="' + (eyeY - 2 + gazeY) + '" r="' + pupilRadius + '" fill="#111827"/><circle cx="' + (leftX + gaze - 9) + '" cy="' + (eyeY - 14 + gazeY) + '" r="9" fill="#ffffff"/><circle cx="' + (rightX + gaze - 9) + '" cy="' + (eyeY - 14 + gazeY) + '" r="9" fill="#ffffff"/><circle cx="' + (leftX + gazeX + 12) + '" cy="' + (eyeY + 13 + gazeY) + '" r="4.5" fill="#ffffff" opacity=".9"/><circle cx="' + (rightX + gazeX + 12) + '" cy="' + (eyeY + 13 + gazeY) + '" r="4.5" fill="#ffffff" opacity=".9"/></g>';
       if (eyes === 'relaxed' || eyes === 'sad') {
         eyeMarkup += '<path d="M ' + (leftX - 60) + ' 118 Q ' + leftX + ' 82 ' + (leftX + 60) + ' 118 M ' + (rightX - 60) + ' 118 Q ' + rightX + ' 82 ' + (rightX + 60) + ' 118" fill="#fffdf9" stroke="' + line + '" stroke-width="9"/>';
       }
@@ -67,11 +68,16 @@
     };
     let mouthMarkup;
     if (settings.talking) {
-      const rx = mouth === 'gasp' ? 34 : mouth === 'grin' ? 31 : 23;
-      const ry = mouth === 'gasp' ? 38 : mouth === 'grin' ? 31 : 27;
-      const teeth = definition.teeth === false ? '' : '<path d="M ' + (256 - rx * .72) + ' ' + (mouthY - ry * .48) + ' Q 256 ' + (mouthY - ry * .18) + ' ' + (256 + rx * .72) + ' ' + (mouthY - ry * .48) + ' L ' + (256 + rx * .62) + ' ' + (mouthY + 2) + ' Q 256 ' + (mouthY + 8) + ' ' + (256 - rx * .62) + ' ' + (mouthY + 2) + ' Z" fill="#fffdf5" stroke="none"/>';
-      const tongue = definition.tongue === false ? '' : '<path d="M ' + (256 - rx * .58) + ' ' + (mouthY + ry * .35) + ' Q 256 ' + (mouthY + ry * 1.05) + ' ' + (256 + rx * .58) + ' ' + (mouthY + ry * .35) + ' Q 256 ' + (mouthY + ry * .18) + ' ' + (256 - rx * .58) + ' ' + (mouthY + ry * .35) + ' Z" fill="#f28b9b" stroke="#b94e66" stroke-width="3"/>';
-      mouthMarkup = '<ellipse cx="256" cy="' + (mouthY + 1) + '" rx="' + (rx * mouthScale) + '" ry="' + (ry * mouthScale) + '" fill="#692b38" stroke="' + line + '" stroke-width="11"/>' + teeth + tongue;
+      const rx = (mouth === 'gasp' ? 34 : mouth === 'grin' ? 31 : 23) * mouthScale;
+      const ry = (mouth === 'gasp' ? 38 : mouth === 'grin' ? 31 : 27) * mouthScale;
+      const left = 256 - rx;
+      const right = 256 + rx;
+      const top = mouthY - ry;
+      const bottom = mouthY + ry;
+      const opening = 'M ' + left + ' ' + mouthY + ' Q 256 ' + (top - 7) + ' ' + right + ' ' + mouthY + ' Q 256 ' + (bottom + 8) + ' ' + left + ' ' + mouthY + ' Z';
+      const teeth = definition.teeth === false ? '' : '<path d="M ' + (left + rx * .18) + ' ' + (mouthY - ry * .18) + ' Q 256 ' + (mouthY - ry * .43) + ' ' + (right - rx * .18) + ' ' + (mouthY - ry * .18) + ' L ' + (right - rx * .24) + ' ' + (mouthY + ry * .08) + ' Q 256 ' + (mouthY + ry * .19) + ' ' + (left + rx * .24) + ' ' + (mouthY + ry * .08) + ' Z" fill="#fffdf5"/>';
+      const tongue = definition.tongue === false ? '' : '<path d="M ' + (left + rx * .22) + ' ' + (mouthY + ry * .43) + ' Q 256 ' + (bottom + 5) + ' ' + (right - rx * .22) + ' ' + (mouthY + ry * .43) + ' Q 256 ' + (mouthY + ry * .22) + ' ' + (left + rx * .22) + ' ' + (mouthY + ry * .43) + ' Z" fill="#ef8296" stroke="#b94e66" stroke-width="3"/>';
+      mouthMarkup = '<path d="' + opening + '" fill="#692b38" stroke="' + line + '" stroke-width="10" stroke-linejoin="round"/>' + teeth + tongue;
     } else {
       const path = mouthPaths[mouth] || mouthPaths.smile;
       mouthMarkup = '<path d="' + path + '" fill="none" stroke="' + line + '" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>';
