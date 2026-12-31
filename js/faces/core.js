@@ -89,6 +89,7 @@
     register: register,
     has: function (path) { return Boolean(registry[path]); },
     renderSvg: renderSvg,
+    getDefinition: function (path) { return registry[path] || null; },
     list: function () { return Object.keys(registry); }
   });
 })(window);
