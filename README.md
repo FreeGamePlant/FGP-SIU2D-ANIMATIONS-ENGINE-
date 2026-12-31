@@ -73,7 +73,7 @@ O modo sequencial clássico com `TRANSITION` continua disponível para scripts q
 
 ## Rostos vetoriais e expressões
 
-O manifesto liga cada expressão a um módulo `face.js`. O núcleo `js/faces/core.js` cria o SVG; cada módulo define olhos, sobrancelhas e boca. As pupilas possuem brilho duplo e acompanham o olhar; durante a fala, a boca pode exibir dentes e língua. Cílios são ativados individualmente no estilo facial de Vênus, Terra e Lua. A engine prepara variantes de fala/pausa e de olhar para esquerda, centro e direita, e compõe essas variantes no Canvas para manter a prévia e a exportação MP4 alinhadas.
+O manifesto liga cada expressão a um módulo `face.js`. O núcleo `js/faces/core.js` cria o SVG; cada módulo define olhos, sobrancelhas e boca. As pupilas possuem brilho duplo e acompanham o olhar; durante a fala, a boca pode exibir dentes e língua. Cílios são ativados individualmente no estilo facial de Vênus, Terra e Lua. A engine prepara variantes de fala/pausa e de olhar em oito direções, e compõe essas variantes no Canvas para manter a prévia e a exportação MP4 alinhadas.
 - Terra/Vênus: expressão normal.
 - Marte/Mercúrio: expressão normal.
 - Júpiter/Urano: expressão normal, com arquivos de fala próprios e pausa compartilhada.
