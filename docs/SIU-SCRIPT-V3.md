@@ -139,6 +139,7 @@ O movimento é suavizado durante o tempo informado e o nível de zoom alcançado
 - `PERSONAGEM.DIRECIONAMENTO: "esquerdo";` — move as pupilas para acompanhar o lado esquerdo, sem espelhar o rosto.
 - `PERSONAGEM.DIRECIONAMENTO: "nulo";` — centraliza o olhar.
 - `PERSONAGEM.DIRECIONAMENTO: "direito";` — move as pupilas para acompanhar o lado direito, sem espelhar o rosto.
+- `PERSONAGEM.DIRECIONAMENTO: "Marte";` — calcula a direção do olhar em relação à posição de Marte; também aceita qualquer outro personagem cadastrado. Os nomes são resolvidos no momento da análise do roteiro.
 - `PERSONAGEM.FALA: "Texto" @2.5;` — cria uma fala; duração é opcional.
 - `PERSONAGEM.PAUSA: 1.2;` — cria uma pausa com duração obrigatória.
 
