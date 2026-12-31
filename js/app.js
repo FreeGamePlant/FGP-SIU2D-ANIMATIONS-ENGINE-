@@ -1172,7 +1172,9 @@
     const talking = type === 'fala' && (Math.sin(time * Math.PI * 2 * 4.6) > -0.12);
     const direction = facing || position.facing || 'center';
     const mouth = talking ? 'talk' : 'pause';
-    const phase = String(character.id || '').split('').reduce(function (sum, char) { return sum + char.charCodeAt(0); }, 0) * 0.071;
+    const phase = String(character.id || '').split('').reduce(function (sum, char) {
+      return sum + char.charCodeAt(0);
+    }, 0) * 0.071;
     const blinkCycle = (time + phase) % 4.7;
     const blink = blinkCycle > 4.48 && blinkCycle < 4.66;
     const image = state.faceImageCache[faceVariantKey(character, expression, mouth, direction, blink)];
@@ -1184,20 +1186,12 @@
     const style = character.faceStyle || {};
     const iris = style.iris || '#64748b';
     const line = style.line || '#172033';
-    const skin = character.color || '#8b9bb4';
-    const phase = String(character.id || '').split('').reduce(function (sum, char) {
-      return sum + char.charCodeAt(0);
-    }, 0) * 0.037;
     const horizontalDirection = direction.indexOf('left') >= 0 ? 1 : direction.indexOf('right') >= 0 ? -1 : 0;
-    const verticalDirection = direction.indexOf('up') === 0 ? -1 : direction.indexOf('down') === 0 ? 1 : 0;
+    const verticalDirection = direction.indexOf('up') >= 0 ? -1 : direction.indexOf('down') >= 0 ? 1 : 0;
     const wanderX = Math.sin(time * 0.72 + phase) * 4.5 + Math.sin(time * 0.31 + phase * 1.9) * 2;
     const wanderY = Math.sin(time * 0.57 + phase * 1.4) * 3;
     const gazeX = horizontalDirection * 15 + wanderX;
     const gazeY = verticalDirection * 10 + wanderY;
-    const cycle = 4.1 + (phase % 1.25);
-    const blinkTime = (time + phase * 0.43) % cycle;
-    const blink = blinkTime < 0.11 ? blinkTime / 0.11
-      : blinkTime < 0.25 ? 1 - (blinkTime - 0.11) / 0.14 : 0;
     context.save();
     context.translate(centerX, centerY);
     const faceRotation = Number(character.faceRotation) || 0;
@@ -1205,31 +1199,17 @@
     context.drawImage(image, -width / 2, -height / 2, width, height);
     const faceDefinition = window.SIU2DFaces && window.SIU2DFaces.getDefinition
       ? window.SIU2DFaces.getDefinition(face.module) : null;
-    if (!faceDefinition || (faceDefinition.eyes !== 'closed' && faceDefinition.eyes !== 'sunglasses')) {
-    context.save();
-    context.scale(width / 512, height / 360);
-    [168, 344].forEach(function (eyeX) {
+    if (!blink && (!faceDefinition || (faceDefinition.eyes !== 'closed' && faceDefinition.eyes !== 'sunglasses'))) {
       context.save();
-      context.beginPath();
-      context.ellipse(eyeX, 154, 34, 36, 0, 0, Math.PI * 2);
-      context.fillStyle = '#fffdf9';
-      context.fill();
-      if (blink > 0.82) {
+      context.scale(width / 512, height / 360);
+      [168, 344].forEach(function (eyeX) {
+        context.save();
         context.beginPath();
-        context.ellipse(eyeX, 154, 48, 8 + (1 - blink) * 48, 0, 0, Math.PI * 2);
-        context.fillStyle = skin;
+        context.ellipse(eyeX, 154, 34, 36, 0, 0, Math.PI * 2);
+        context.fillStyle = '#fffdf9';
         context.fill();
-        context.beginPath();
-        context.moveTo(eyeX - 48, 154);
-        context.quadraticCurveTo(eyeX, 154 + 13 * blink, eyeX + 48, 154);
-        context.strokeStyle = line;
-        context.lineWidth = 8;
-        context.lineCap = 'round';
-        context.stroke();
-      } else {
         context.save();
         context.translate(eyeX + gazeX, 157 + gazeY);
-        context.scale(1, Math.max(0.12, 1 - blink * 0.88));
         context.beginPath();
         context.arc(0, 0, 27, 0, Math.PI * 2);
         context.fillStyle = iris;
@@ -1243,11 +1223,10 @@
         context.fillStyle = '#ffffff';
         context.fill();
         context.restore();
-      }
+        context.restore();
+      });
       context.restore();
-    });
     }
-    context.restore();
     context.restore();
   }
 
