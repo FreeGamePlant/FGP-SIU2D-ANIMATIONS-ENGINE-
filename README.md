@@ -1,4 +1,4 @@
-# FGP SIU2D Animations Engine — v5.1.0
+# FGP SIU2D Animations Engine — v6.0.0
 
 A engine compõe animações 2D em Canvas usando bases tradicionais de personagens e rostos vetoriais SVG gerados por módulos JavaScript independentes. O SIU Script oferece dois fluxos: cenas simultâneas com vários personagens e o modo sequencial clássico. A exportação final permanece em MP4 H.264.
 
@@ -11,6 +11,10 @@ A engine compõe animações 2D em Canvas usando bases tradicionais de personage
 - `assets/expressions/shared/` e `assets/expressions/characters/`: módulos JavaScript independentes que descrevem cada expressão em SVG vetorial.
 - `js/faces/core.js`: renderizador SVG compartilhado; cada pasta de expressão possui seu próprio `face.js`.
 - `assets/legacy-video/`: biblioteca MP4 antiga preservada como arquivo histórico.
+
+## Formatos e escala visual
+
+A composição oferece 9:16 (1080 × 1920) e 16:9 (1920 × 1080), selecionáveis na área de prévia. O formato é aplicado ao Canvas, à timeline, às legendas e à exportação MP4. Rostos e bases dos personagens usam uma redução global de 10%, preservando as proporções e as calibrações individuais.
 
 ## Executar
 
