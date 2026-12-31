@@ -29,7 +29,9 @@
     const eyeRx = 54 * eyeScale;
     const eyeRy = (eyes === 'wide' || eyes === 'bright' || eyes === 'round' ? 73 : eyes === 'narrow' ? 47 : eyes === 'small' ? 52 : 63) * eyeScale;
     let eyeMarkup = '';
-    if (eyes === 'closed') {
+    if (settings.blink && eyes !== 'sunglasses') {
+      eyeMarkup = '<path d="M ' + (leftX - 48) + ' ' + eyeY + ' Q ' + leftX + ' ' + (eyeY + 25) + ' ' + (leftX + 48) + ' ' + eyeY + ' M ' + (rightX - 48) + ' ' + eyeY + ' Q ' + rightX + ' ' + (eyeY + 25) + ' ' + (rightX + 48) + ' ' + eyeY + '" fill="none" stroke="' + line + '" stroke-width="15" stroke-linecap="round"/>';
+    } else if (eyes === 'closed') {
       eyeMarkup = '<path d="M ' + (leftX - 48) + ' ' + eyeY + ' Q ' + leftX + ' ' + (eyeY + 25) + ' ' + (leftX + 48) + ' ' + eyeY + ' M ' + (rightX - 48) + ' ' + eyeY + ' Q ' + rightX + ' ' + (eyeY + 25) + ' ' + (rightX + 48) + ' ' + eyeY + '" fill="none" stroke="' + line + '" stroke-width="15" stroke-linecap="round"/>';
     } else if (eyes === 'sunglasses') {
       eyeMarkup = '<path d="M ' + (leftX - 64) + ' 112 Q ' + leftX + ' 91 ' + (leftX + 64) + ' 112 L ' + (leftX + 53) + ' 173 Q ' + leftX + ' 192 ' + (leftX - 53) + ' 173 Z M ' + (rightX - 64) + ' 112 Q ' + rightX + ' 91 ' + (rightX + 64) + ' 112 L ' + (rightX + 53) + ' 173 Q ' + rightX + ' 192 ' + (rightX - 53) + ' 173 Z" fill="#172033" stroke="#090e18" stroke-width="13" stroke-linejoin="round"/><path d="M ' + (leftX - 28) + ' 124 l 28 -8 M ' + (rightX - 28) + ' 124 l 28 -8" stroke="#dce7f3" stroke-width="8" stroke-linecap="round" opacity=".75"/>';
