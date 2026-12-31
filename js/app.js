@@ -5,8 +5,10 @@
   const MANIFEST_URL = 'assets/manifest.json';
   const STORAGE_SCRIPT = 'fgp-siu2d-script-v3';
   const STORAGE_POSITIONS = 'fgp-siu2d-position-map-v6';
-  const W = 1080;
-  const H = 1920;
+  let W = 1080;
+  let H = 1920;
+  const CHARACTER_SIZE_REDUCTION = 0.9;
+  const VIDEO_FORMATS = { '9:16': { width: 1080, height: 1920 }, '16:9': { width: 1920, height: 1080 } };
   const FPS = 30;
   const CHARACTER_TRANSITION_DURATION = 0.45;
   // Cada etapa atravessa a tela em cerca de 8 quadros a 30 FPS.
@@ -1150,7 +1152,7 @@
     const mouth = talking ? 'talk' : 'pause';
     const image = state.faceImageCache[faceVariantKey(character, expression, mouth, direction)];
     if (!image || !image.complete || !image.naturalWidth) return;
-    const width = baseWidth * position.scale;
+    const width = baseWidth * position.scale * CHARACTER_SIZE_REDUCTION;
     const height = width * (image.naturalHeight / image.naturalWidth);
     const centerX = baseX + position.x * baseWidth;
     const centerY = baseY + position.y * baseHeight;
@@ -1207,7 +1209,7 @@
 
     const displayScale = Number(character.displayScale) > 0 ? Number(character.displayScale) : 1;
     const poseScale = scenePose && Number(scenePose.scale) > 0 ? Number(scenePose.scale) : 1;
-    const maxBaseSize = 850 * getCharacterSize(character) * displayScale * poseScale;
+    const maxBaseSize = 850 * getCharacterSize(character) * displayScale * poseScale * CHARACTER_SIZE_REDUCTION;
     const basePosition = scenePose
       ? { x: Math.max(0, Math.min(1, Number(scenePose.x))), y: Math.max(0, Math.min(1, Number(scenePose.y))) }
       : getBasePosition(character);
@@ -1933,6 +1935,20 @@
   }
 
   function bindEvents() {
+    $('video-format').addEventListener('change', function () {
+      const format = VIDEO_FORMATS[this.value] || VIDEO_FORMATS['9:16'];
+      const wasPlaying = state.playing;
+      if (wasPlaying) stopPlayback(false);
+      W = format.width;
+      H = format.height;
+      canvas.width = W;
+      canvas.height = H;
+      $('stage-wrap').style.aspectRatio = W + ' / ' + H;
+      $('resolution-pill').textContent = this.value + ' · ' + W + ' × ' + H;
+      $('format-hint').textContent = this.value === '16:9' ? 'Paisagem · YouTube e telas horizontais' : 'Retrato · Shorts e vídeos verticais';
+      if (state.events.length) renderPlaybackAt(state.playhead);
+      else drawFrame(null, 0);
+    });
     $('analyze-button').addEventListener('click', analyzeScript);
     $('load-example').addEventListener('click', function () {
       $('script-input').value = [
