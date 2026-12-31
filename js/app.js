@@ -493,13 +493,33 @@
       }
 
       if (command === 'DIRECIONAMENTO') {
-        const direction = normalizeToken(readString(raw) || raw);
+        const directionValue = readString(raw) || raw;
+        const direction = normalizeToken(directionValue);
         const aliases = { ESQUERDO: 'left', NULO: 'center', DIREITO: 'right' };
-        if (!aliases[direction]) {
-          errors.push('Linha ' + (index + 1) + ': DIRECIONAMENTO aceita "esquerdo", "nulo" ou "direito".');
+        if (aliases[direction]) {
+          directions[character.id] = aliases[direction];
           return;
         }
-        directions[character.id] = aliases[direction];
+        const target = getCharacter(directionValue);
+        if (!target || target.id === character.id) {
+          errors.push('Linha ' + (index + 1) + ': DIRECIONAMENTO aceita "esquerdo", "nulo", "direito" ou o nome de outro personagem cadastrado.');
+          return;
+        }
+        const sourcePosition = sceneActors[character.id]
+          ? { x: sceneActors[character.id].x, y: sceneActors[character.id].y }
+          : scenePosition(character.id);
+        const targetPosition = sceneActors[target.id]
+          ? { x: sceneActors[target.id].x, y: sceneActors[target.id].y }
+          : scenePosition(target.id);
+        const dx = targetPosition.x - sourcePosition.x;
+        const dy = targetPosition.y - sourcePosition.y;
+        if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) {
+          errors.push('Linha ' + (index + 1) + ': não foi possível calcular o olhar para ' + target.name + '; ajuste a posição dos personagens.');
+          return;
+        }
+        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        const sectors = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
+        directions[character.id] = sectors[Math.round(((angle + 360) % 360) / 45) % 8];
         return;
       }
 
