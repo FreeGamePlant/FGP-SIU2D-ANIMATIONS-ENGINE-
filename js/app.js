@@ -886,7 +886,7 @@
       const expression = request.expression || 'normal';
       const face = resolveExpression(character, expression);
       if (!character || character.face === false || !face) return;
-      ['left', 'center', 'right'].forEach(function (facing) {
+      ['left', 'center', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'].forEach(function (facing) {
         ['talk', 'pause'].forEach(function (mouth) {
           tasks.push(loadFaceVariant(character, expression, face, mouth, facing));
         });
