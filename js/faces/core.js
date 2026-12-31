@@ -23,7 +23,7 @@
     const leftX = 256 - 88 * spacing;
     const rightX = 256 + 88 * spacing;
     const gazeX = settings.facing.indexOf('left') >= 0 ? 19 : settings.facing.indexOf('right') >= 0 ? -19 : 0;
-    const gazeY = settings.facing.indexOf('up') === 0 ? -13 : settings.facing.indexOf('down') === 0 ? 13 : 0;
+    const gazeY = settings.facing.indexOf('up') >= 0 ? -13 : settings.facing.indexOf('down') >= 0 ? 13 : 0;
     const pupilRadius = 24 * eyeScale * pupilScale;
     const irisRadius = 31 * eyeScale;
     const eyeRx = 54 * eyeScale;
