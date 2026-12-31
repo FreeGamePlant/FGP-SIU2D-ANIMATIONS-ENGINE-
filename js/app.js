@@ -842,12 +842,12 @@
     return requests;
   }
 
-  function faceVariantKey(character, expression, mouth, facing) {
-    return [character.id, expression, mouth, facing].join('|');
+  function faceVariantKey(character, expression, mouth, facing, blink) {
+    return [character.id, expression, mouth, facing, blink ? 'blink' : 'open'].join('|');
   }
 
-  function loadFaceVariant(character, expression, face, mouth, facing) {
-    const key = faceVariantKey(character, expression, mouth, facing);
+  function loadFaceVariant(character, expression, face, mouth, facing, blink) {
+    const key = faceVariantKey(character, expression, mouth, facing, blink);
     if (state.faceImageCache[key]) return Promise.resolve(state.faceImageCache[key]);
     if (state.faceImagePromises[key]) return state.faceImagePromises[key];
     if (!face.module || !window.SIU2DFaces || !window.SIU2DFaces.has(face.module)) {
@@ -856,6 +856,7 @@
     const svg = window.SIU2DFaces.renderSvg(face.module, {
       talking: mouth === 'talk',
       facing: facing,
+      blink: Boolean(blink),
       style: character.faceStyle || {}
     });
     const image = new Image();
@@ -888,7 +889,8 @@
       if (!character || character.face === false || !face) return;
       ['left', 'center', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'].forEach(function (facing) {
         ['talk', 'pause'].forEach(function (mouth) {
-          tasks.push(loadFaceVariant(character, expression, face, mouth, facing));
+          tasks.push(loadFaceVariant(character, expression, face, mouth, facing, false));
+          tasks.push(loadFaceVariant(character, expression, face, mouth, facing, true));
         });
       });
     });
@@ -1170,7 +1172,10 @@
     const talking = type === 'fala' && (Math.sin(time * Math.PI * 2 * 4.6) > -0.12);
     const direction = facing || position.facing || 'center';
     const mouth = talking ? 'talk' : 'pause';
-    const image = state.faceImageCache[faceVariantKey(character, expression, mouth, direction)];
+    const phase = String(character.id || '').split('').reduce(function (sum, char) { return sum + char.charCodeAt(0); }, 0) * 0.071;
+    const blinkCycle = (time + phase) % 4.7;
+    const blink = blinkCycle > 4.48 && blinkCycle < 4.66;
+    const image = state.faceImageCache[faceVariantKey(character, expression, mouth, direction, blink)];
     if (!image || !image.complete || !image.naturalWidth) return;
     const width = baseWidth * position.scale * CHARACTER_SIZE_REDUCTION;
     const height = width * (image.naturalHeight / image.naturalWidth);
