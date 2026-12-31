@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080d25">
   <meta name="description" content="FGP SIU2D Animations Engine — composição de personagens por imagens, expressões e animação em Canvas.">
-  <title>FGP SIU2D Animations Engine · v5.1.0</title>
-  <link rel="stylesheet" href="index.css?v=20261227-cinematic-space-v45">
-  <script src="js/faces/core.js?v=20261230-vector-faces-v51" defer></script>
+  <title>FGP SIU2D Animations Engine · v6.0.0</title>
+  <link rel="stylesheet" href="index.css?v=20261231-engine-v60">
+  <script src="js/faces/core.js?v=20261231-organic-faces-v60" defer></script>
     <script src="assets/expressions/shared/assustado/face.js" defer></script>
     <script src="assets/expressions/shared/dormindo/face.js" defer></script>
     <script src="assets/expressions/shared/interessado/face.js" defer></script>
@@ -23,7 +23,7 @@
     <script src="assets/expressions/characters/sagittarius-a/inicio/face.js" defer></script>
     <script src="assets/expressions/characters/sagittarius-a/depois/face.js" defer></script>
     <script src="assets/expressions/characters/proxima-centauri/normal/face.js" defer></script>
-    <script src="js/app.js?v=20261230-vector-faces-v51" defer></script>
+    <script src="js/app.js?v=20261231-engine-v60" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -32,7 +32,7 @@
         <span class="brand-mark">FGP</span>
         <span class="brand-copy"><strong>SIU2D ANIMATIONS ENGINE</strong><small>FREE GAME PLANT · IMAGE WORKSHOP</small></span>
       </a>
-      <div class="topbar-status"><span class="status-dot"></span><span>VECTOR FACE ENGINE</span><span class="version">v5.1.0</span></div>
+      <div class="topbar-status"><span class="status-dot"></span><span>VECTOR FACE ENGINE</span><span class="version">v6.0.0</span></div>
     </header>
 
     <main>
@@ -63,10 +63,10 @@
           </section>
 
           <section class="panel preview-panel">
-            <div class="panel-heading"><div><p class="eyebrow">LIVE COMPOSITION</p><h2>Prévia da animação</h2></div><span class="resolution-pill">9:16 · 1080 × 1920</span></div>
+            <div class="panel-heading"><div><p class="eyebrow">LIVE COMPOSITION</p><h2>Prévia da animação</h2></div><label class="format-control">Formato do vídeo<select id="video-format"><option value="9:16">9:16 · 1080 × 1920</option><option value="16:9">16:9 · 1920 × 1080</option></select><small id="format-hint">Retrato · Shorts e vídeos verticais</small></label><span class="resolution-pill" id="resolution-pill">9:16 · 1080 × 1920</span></div>
             <div class="preview-layout">
               <div class="stage-column">
-                <div class="stage-wrap"><canvas id="preview-canvas" width="1080" height="1920" aria-label="Prévia da animação SIU2D"></canvas><div class="stage-overlay" id="stage-placeholder"><span class="stage-play-icon">▶</span><strong>SIU2D VECTOR FACE ENGINE</strong><small>Analise o roteiro para começar</small></div></div>
+                <div class="stage-wrap" id="stage-wrap"><canvas id="preview-canvas" width="1080" height="1920" aria-label="Prévia da animação SIU2D"></canvas><div class="stage-overlay" id="stage-placeholder"><span class="stage-play-icon">▶</span><strong>SIU2D VECTOR FACE ENGINE</strong><small>Analise o roteiro para começar</small></div></div>
                 <div class="preview-caption"><span id="current-speaker">AGUARDANDO ROTEIRO</span><span id="current-time">00:00.0 / 00:00.0</span></div>
               </div>
               <div class="preview-side">
